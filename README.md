@@ -1,4 +1,6 @@
 # Storylines
+
+[![Greenkeeper badge](https://badges.greenkeeper.io/Neamar/storylines.svg)](https://greenkeeper.io/)
 Choose-your-own-adventure style storytelling, with compelling characters and difficult choices.
 
 *Storylines* is an engine to create your own adventures. Whether it's fantasy, science fiction, post-apocalyptic, steampunk, superhero or horror.
