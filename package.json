@@ -13,7 +13,9 @@
     "frontend/index.html",
     "frontend/storyline.css",
     "frontend/debug.js",
-    "frontend/story.json"
+    "frontend/story.json",
+    "specs",
+    "story-template"
   ],
   "engines": {
     "node": ">=20"

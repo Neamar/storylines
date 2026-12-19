@@ -1,0 +1,162 @@
+// Static checks on a compiled story: mistakes the compiler can't see because each event is valid on its own.
+import type {Condition, Operation, StateAccess, StoryBundle, StoryEvent, Value} from '../types.ts';
+
+export interface Issue {
+  level: 'error' | 'warning';
+  event: string;
+  message: string;
+}
+
+// Written by the engine itself
+const ENGINE_WRITES = ['global.no_events_available'];
+
+interface Access {
+  path: string;
+  event: string;
+}
+
+function pathOf(access: StateAccess): string {
+  return access.data.join('.');
+}
+
+function displayPath(path: string, event: StoryEvent): string {
+  const current = `storylines.${event.storyline}.`;
+  return path.startsWith(current) ? `sl.${path.slice(current.length)}` : path;
+}
+
+function stateAccesses(value: Value): StateAccess[] {
+  if (Array.isArray(value)) {
+    return value.flatMap(stateAccesses);
+  }
+  if (value !== null && typeof value === 'object') {
+    return [value];
+  }
+  return [];
+}
+
+function conditionReads(condition: Condition): StateAccess[] {
+  switch (condition._type) {
+    case 'atomic_condition':
+      return [...stateAccesses(condition.lhs), ...stateAccesses(condition.rhs)];
+    case 'propositional_condition':
+      return condition.conditions.flatMap(conditionReads);
+    case 'negated_condition':
+      return conditionReads(condition.condition);
+  }
+}
+
+function eventSlug(event: StoryEvent): string {
+  return `${event.storyline}/${event.event}`;
+}
+
+function eventConditions(event: StoryEvent): Condition[] {
+  return [
+    event.triggers.hard?.condition,
+    event.triggers.soft?.condition,
+    ...Object.values(event.actions || {}).map((a) => a.condition),
+  ].filter((c): c is Condition => c !== undefined);
+}
+
+function eventOperations(event: StoryEvent): Operation[] {
+  return [...event.on_display, ...Object.values(event.actions || {}).flatMap((a) => a.operations)];
+}
+
+// A read of `a.b` is satisfied by a write to `a`, `a.b` or `a.b.c`
+function related(a: string, b: string): boolean {
+  return a === b || a.startsWith(`${b}.`) || b.startsWith(`${a}.`);
+}
+
+export function checkStory(story: StoryBundle): Issue[] {
+  const issues: Issue[] = [];
+  const reads: Access[] = [];
+  const writes: Access[] = [];
+  const initialisations: Access[] = [];
+  const compounds: Access[] = [];
+
+  for (const event of story.events) {
+    const slug = eventSlug(event);
+    for (const condition of eventConditions(event)) {
+      reads.push(...conditionReads(condition).map((a) => ({path: pathOf(a), event: slug})));
+    }
+    for (const operation of eventOperations(event)) {
+      const path = pathOf(operation.lhs);
+      reads.push(...stateAccesses(operation.rhs).map((a) => ({path: pathOf(a), event: slug})));
+      writes.push({path, event: slug});
+      (['=', '||='].includes(operation.operator) ? initialisations : compounds).push({path, event: slug});
+    }
+  }
+
+  const resources = Object.keys(story.resources);
+  const storylines = Object.keys(story.default_state.storylines);
+  const defaults = [...resources.map((r) => `resources.${r}`), ...ENGINE_WRITES];
+  const events = new Map(story.events.map((e) => [eventSlug(e), e]));
+  const report = (level: Issue['level'], access: Access, message: (path: string) => string) =>
+    issues.push({level, event: access.event, message: message(displayPath(access.path, events.get(access.event)!))});
+  const reported = new Set<string>();
+  // Report each problem on its first occurrence only
+  const once = (key: string) => {
+    if (reported.has(key)) {
+      return false;
+    }
+    reported.add(key);
+    return true;
+  };
+
+  for (const access of [...reads, ...writes]) {
+    const [level1, level2] = access.path.split('.');
+    if (level1 === 'resources' && level2 && !resources.includes(level2) && once(`resource:${access.path}`)) {
+      report('error', access, (p) => `${p}: '${level2}' is not a resource declared in storyline.config.yml`);
+    }
+    if (level1 === 'storylines' && level2 && !storylines.includes(level2) && once(`storyline:${access.path}`)) {
+      report('error', access, (p) => `${p}: there is no '${level2}' storyline`);
+    }
+  }
+
+  for (const read of reads) {
+    const isSet = [...writes.map((w) => w.path), ...defaults].some((w) => related(read.path, w));
+    if (!isSet && once(`read:${read.path}`)) {
+      report('error', read, (p) => `${p} is read but never set anywhere (typo?)`);
+    }
+  }
+
+  for (const compound of compounds) {
+    const isInitialised = [...initialisations.map((w) => w.path), ...defaults].some(
+      (w) => compound.path === w || compound.path.startsWith(`${w}.`),
+    );
+    if (!isInitialised && once(`compound:${compound.path}`)) {
+      report('error', compound, (p) => `${p} is modified but never initialised with '=', this will crash at runtime`);
+    }
+  }
+
+  for (const write of writes) {
+    const isRead = reads.some((r) => related(r.path, write.path));
+    if (!isRead && !write.path.startsWith('resources.') && once(`write:${write.path}`)) {
+      report('warning', write, (p) => `${p} is set but never read`);
+    }
+  }
+
+  for (const event of story.events) {
+    const hard = event.triggers.hard;
+    if (!event.repeatable || !hard) {
+      continue;
+    }
+    const conditionPaths = conditionReads(hard.condition).map(pathOf);
+    const changesCondition = eventOperations(event).some((o) => conditionPaths.some((p) => related(p, pathOf(o.lhs))));
+    if (!changesCondition) {
+      issues.push({
+        level: 'warning',
+        event: eventSlug(event),
+        message: 'repeatable event with a hard trigger, and no operation changing its condition: it may loop forever',
+      });
+    }
+  }
+
+  return issues;
+}
+
+/**
+ * Events without any action: the possible endings of the story
+ */
+export function listEndings(story: StoryBundle): string[] {
+  return story.events.filter((e) => Object.keys(e.actions || {}).length === 0).map(eventSlug);
+}

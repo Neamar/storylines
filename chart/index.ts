@@ -17,6 +17,8 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
   let lastPercentage = 0;
 
   const stories = new Set<string>();
+  const visited = new Set<string>();
+  const endings = new Map<string, number>();
   const states = new Set<string>();
   const story: StoryBundle = JSON.parse(fs.readFileSync(storyPath).toString());
   let currentActions: string[] = [];
@@ -52,11 +54,13 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
 
     chainOfEvents = chainOfEvents.slice(0);
     chainOfEvents.push(currentEventSlug);
+    visited.add(currentEventSlug);
 
     // If the current event doesn't have any available action,
     // Backtrack
     if (actionsAtThisPoint.length === 0) {
       totalStories += 1;
+      endings.set(currentEventSlug, (endings.get(currentEventSlug) || 0) + 1);
       stories.add(chainOfEvents.join(','));
       return;
     }
@@ -241,6 +245,14 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
   } else {
     console.log(graph);
   }
+
+  console.log('\nEndings reached:');
+  for (const [ending, count] of [...endings].sort((a, b) => b[1] - a[1])) {
+    console.log(`  ${ending}: ${count} stories`);
+  }
+  const unreached = storyline.events.map((e) => storyline.getEventSlug(e)).filter((e) => !visited.has(e));
+  console.log(`\nEvents never reached (${unreached.length}):${unreached.map((e) => `\n  ${e}`).join('')}`);
+  console.log('Soft events are picked at random: run the chart a few times before concluding an event is unreachable.');
 
   const endDate = new Date();
   console.log(`Generated ${totalStories} stories in ${Math.round((endDate.getTime() - startDate.getTime()) / 1000)}s`);

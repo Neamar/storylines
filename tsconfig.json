@@ -17,6 +17,6 @@
     "outDir": "dist",
     "declaration": true
   },
-  "include": ["types.ts", "backend", "frontend", "bin", "chart"],
+  "include": ["types.ts", "backend", "frontend", "bin", "chart", "check", "play"],
   "exclude": ["dist", "node_modules", "frontend/debug.js", "**/__tests__"]
 }

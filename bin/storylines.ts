@@ -6,6 +6,8 @@ import {Command} from 'commander';
 import express from 'express';
 import {compileStory, compileStoryToFile} from '../backend/compile.ts';
 import chart from '../chart/index.ts';
+import {checkStory, listEndings} from '../check/index.ts';
+import {play} from '../play/index.ts';
 import type {StoryBundle} from '../types.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -58,6 +60,36 @@ program
   .action((story: string, raw: string | undefined, dot: string | undefined, options: {verbose?: boolean}) =>
     chart(story, raw, dot, options.verbose),
   );
+
+program
+  .command('check <story>')
+  .description('look for mistakes the compiler cannot see: typos in variables, dead flags, possible infinite loops')
+  .action((story: string) => {
+    const bundle = compileStory(story);
+    const issues = checkStory(bundle);
+    for (const issue of issues) {
+      console.log(`${issue.level === 'error' ? 'error  ' : 'warning'} ${issue.event}: ${issue.message}`);
+    }
+    const errors = issues.filter((i) => i.level === 'error').length;
+    console.log(`\n${bundle.events.length} events, endings: ${listEndings(bundle).join(', ') || 'none'}`);
+    console.log(`${errors} error(s), ${issues.length - errors} warning(s)`);
+    process.exitCode = errors > 0 ? 1 : 0;
+  });
+
+program
+  .command('play <story> [choices...]')
+  .description('play the story in the terminal, picking the given choices (0 is the first one)')
+  .option('-s, --seed <seed>', 'seed for the random choice of soft events (printed when not given)')
+  .option('--state', 'print the final state')
+  .action((story: string, choices: string[], options: {seed?: string; state?: boolean}) => {
+    const seed = options.seed === undefined ? Math.floor(Math.random() * 1e6) : Number(options.seed);
+    const result = play(compileStory(story), {choices: choices.map(Number), seed});
+    console.log(`Seed: ${seed}\n\n${result.transcript}`);
+    if (options.state) {
+      console.log(`\nState:\n${JSON.stringify(result.state, null, 2)}`);
+    }
+    process.exitCode = result.error ? 1 : 0;
+  });
 
 program
   .command('local <story>')
