@@ -17,11 +17,15 @@ Add the engine to your story folder (`npm install --save-dev storylines`), then:
 * `npx storylines local .` serves the story on http://localhost:3000/, and recompiles it whenever a file changes. The *Debug* tab shows the current state, and lets you save and restore states.
 * `npx storylines check .` looks for mistakes the compiler can't see: variables read but never set (typos), variables set but never read, unknown resources, `+=` on variables never initialised, repeatable hard events that may loop forever.
 * `npx storylines play . 0 2 1 --seed 42` plays the story in the terminal, picking the first, third then second action, and prints the text of each event and the choices left. The seed makes the random choice of soft events reproducible.
+* `npx storylines build . site` writes a playable static website (HTML, JS and the compiled story) into `site/`, to publish anywhere.
 * `npx storylines compile . story.json` compiles the story to a single JSON file, and fails with an explanation if the story is invalid.
 * `npx storylines chart story.json raw.json chart.dot` plays every possible choice, lists the endings reached and the events never reached, and draws the storylines as a [graphviz](https://graphviz.org/) graph (`dot -Tsvg -o chart.svg chart.dot`). Soft events are still picked at random, so a run only explores one of their possible orders. By convention, the chart expects the final event to be `storylines/end/end.md`.
 
-### Writing with an AI agent
-Copy [`story-template/AGENTS.md`](story-template/AGENTS.md) (also in `node_modules/storylines/story-template/`) to the root of your story, and fill in its last section: premise, characters, resources and storylines. It tells agents how the engine works, which tools to run after each change, and the writing conventions.
+### Starting a story
+`cp -r node_modules/storylines/story-template/. .` adds two files to your story:
+
+* `AGENTS.md`, a guide for AI agents writing the story: how the engine works, which tools to run after each change, and the writing conventions. Fill in its last section: premise, characters, resources and storylines.
+* `.github/workflows/publish.yml`, which checks the story and publishes it on GitHub Pages at every push to the main branch. Enable it once in the repository settings: *Pages* > *Build and deployment* > *Source*: *GitHub Actions*. The story is then playable at `https://<user>.github.io/<repository>/`.
 
 ## Developing the engine
 Requires Node 20 or later.
