@@ -1,11 +1,11 @@
-'use strict';
-const config = require('../config');
+import {describe, it, expect} from 'vitest';
+import * as config from '../config.ts';
 
 
 describe('config file', () => {
   describe('readStoryConfig()', () => {
     it('should read config from disk', () => {
-      var r = config.readStoryConfig(__dirname + '/mocks', 'storyline.config.yml');
+      var r = config.readStoryConfig(import.meta.dirname + '/mocks', 'storyline.config.yml');
 
       expect(r).toContain('version');
       expect(r).toContain('multiline');
@@ -146,7 +146,7 @@ TEST
 
   describe('getConfig()', function() {
     it('should read and parse config from disk', () => {
-      expect(config.getConfig(__dirname + '/mocks', 'storyline.config.yml')).toEqual({
+      expect(config.getConfig(import.meta.dirname + '/mocks', 'storyline.config.yml')).toEqual({
         version: 1,
         locale: 'en_GB',
         story_title: 'Title for your story',

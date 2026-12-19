@@ -1,6 +1,5 @@
-'use strict';
-
-const conditions = require('../conditions.js');
+import {describe, it, expect} from 'vitest';
+import * as conditions from '../conditions.ts';
 
 
 describe('conditions', () => {

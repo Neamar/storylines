@@ -1,9 +1,9 @@
-'use strict';
-const bundle = require('../bundle.js');
+import {describe, it, expect} from 'vitest';
+import * as bundle from '../bundle.ts';
 
 describe('storyBundle()', () => {
   it('should bundle a proper story', () => {
-    var b = bundle.storyBundle(__dirname + '/mocks', 'storyline.config.yml', 'storylines');
+    var b = bundle.storyBundle(import.meta.dirname + '/mocks', 'storyline.config.yml', 'storylines');
 
     expect(b).toHaveProperty('version', 1);
     expect(b).toHaveProperty('story_title', 'Title for your story');

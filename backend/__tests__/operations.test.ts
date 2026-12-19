@@ -1,6 +1,5 @@
-'use strict';
-
-const operations = require('../operations.js');
+import {describe, it, expect} from 'vitest';
+import * as operations from '../operations.ts';
 
 
 describe('operations', () => {

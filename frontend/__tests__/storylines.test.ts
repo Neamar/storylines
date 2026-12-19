@@ -1,5 +1,5 @@
-'use strict';
-const Storylines = require('../../frontend/storylines.js');
+import {describe, it, expect, beforeEach, vi} from 'vitest';
+import Storylines from '../../frontend/storylines.ts';
 
 
 describe('Storylines', () => {
@@ -389,7 +389,7 @@ describe('Storylines', () => {
       });
 
       it('should notify displayResources', () => {
-        stubStoryline.callbacks.displayResources = jest.fn();
+        stubStoryline.callbacks.displayResources = vi.fn();
         var operations = [];
 
         stubStoryline.applyOperations(operations);
@@ -867,7 +867,7 @@ describe('Storylines', () => {
 
     describe('listAvailableHardEvents()', () => {
       it('should call listAvailableEvents("hard")', () => {
-        stubStoryline.listAvailableEvents = jest.fn();
+        stubStoryline.listAvailableEvents = vi.fn();
 
         stubStoryline.listAvailableHardEvents();
 
@@ -878,7 +878,7 @@ describe('Storylines', () => {
 
     describe('listAvailableSoftEvents()', () => {
       it('should call listAvailableEvents("soft")', () => {
-        stubStoryline.listAvailableEvents = jest.fn();
+        stubStoryline.listAvailableEvents = vi.fn();
 
         stubStoryline.listAvailableSoftEvents();
 
@@ -890,7 +890,7 @@ describe('Storylines', () => {
 
   describe('start()', () => {
     it('should call nextEvent by default', () => {
-      stubStoryline.nextEvent = jest.fn();
+      stubStoryline.nextEvent = vi.fn();
 
       stubStoryline.start();
 
@@ -898,7 +898,7 @@ describe('Storylines', () => {
     });
 
     it('should throw if story is already started', () => {
-      stubStoryline.nextEvent = jest.fn();
+      stubStoryline.nextEvent = vi.fn();
 
       stubStoryline.start();
       expect(stubStoryline.nextEvent.mock.calls.length).toBe(1);
@@ -935,7 +935,7 @@ describe('Storylines', () => {
         }
       };
 
-      stubStoryline.nextEvent = jest.fn();
+      stubStoryline.nextEvent = vi.fn();
       stubStoryline.respondToEvent('OK');
       expect(stubStoryline.state).toHaveProperty('global.action_ok', true);
     });
@@ -949,7 +949,7 @@ describe('Storylines', () => {
         }
       };
 
-      stubStoryline.nextEvent = jest.fn();
+      stubStoryline.nextEvent = vi.fn();
       stubStoryline.respondToEvent('OK');
       expect(stubStoryline.nextEvent.mock.calls.length).toBe(1);
     });
@@ -967,7 +967,7 @@ describe('Storylines', () => {
     });
 
     it('should notify displayEvent callback', () => {
-      stubStoryline.callbacks.displayEvent = jest.fn();
+      stubStoryline.callbacks.displayEvent = vi.fn();
 
       var event = {
         id: 1,
@@ -1000,7 +1000,7 @@ describe('Storylines', () => {
     it('should filter actions depending on conditions', () => {
       stubStoryline.state.global = getFooEqualBarState();
 
-      stubStoryline.callbacks.displayEvent = jest.fn();
+      stubStoryline.callbacks.displayEvent = vi.fn();
 
       var event = {
         id: 1,
@@ -1081,7 +1081,7 @@ describe('Storylines', () => {
         }
       }];
 
-      stubStoryline.moveToEvent = jest.fn();
+      stubStoryline.moveToEvent = vi.fn();
 
       stubStoryline.nextEvent();
       expect(stubStoryline.moveToEvent.mock.calls.length).toBe(1);
@@ -1095,7 +1095,7 @@ describe('Storylines', () => {
         simpleMatchingEvent(2, 'hard'),
       ];
 
-      stubStoryline.moveToEvent = jest.fn();
+      stubStoryline.moveToEvent = vi.fn();
 
       stubStoryline.nextEvent();
       expect(stubStoryline.moveToEvent.mock.calls.length).toBe(1);
@@ -1107,7 +1107,7 @@ describe('Storylines', () => {
         simpleMatchingEvent(1, 'soft'),
       ];
 
-      stubStoryline.moveToEvent = jest.fn();
+      stubStoryline.moveToEvent = vi.fn();
 
       stubStoryline.nextEvent();
       expect(stubStoryline.state.global.no_events_available).toBeFalsy();
@@ -1118,7 +1118,7 @@ describe('Storylines', () => {
         simpleMatchingEvent(1, 'soft'),
       ];
 
-      stubStoryline.moveToEvent = jest.fn();
+      stubStoryline.moveToEvent = vi.fn();
 
       stubStoryline.nextEvent();
       expect(stubStoryline.moveToEvent.mock.calls.length).toBe(1);
@@ -1132,7 +1132,7 @@ describe('Storylines', () => {
       ];
       stubStoryline.state.viewed_events[stubStoryline.getEventSlug(stubStoryline.events[0])] = true;
 
-      stubStoryline.moveToEvent = jest.fn();
+      stubStoryline.moveToEvent = vi.fn();
 
       stubStoryline.nextEvent();
       expect(stubStoryline.moveToEvent.mock.calls.length).toBe(1);

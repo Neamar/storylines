@@ -1,5 +1,5 @@
-'use strict';
-const helpers = require('../helpers.js');
+import {describe, it, expect} from 'vitest';
+import * as helpers from '../helpers.ts';
 
 
 describe('helpers', () => {

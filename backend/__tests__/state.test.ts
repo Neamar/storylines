@@ -1,5 +1,5 @@
-'use strict';
-const state = require('../state.js');
+import {describe, it, expect} from 'vitest';
+import * as state from '../state.ts';
 
 
 describe('State', () => {

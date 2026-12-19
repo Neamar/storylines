@@ -1,5 +1,5 @@
-'use strict';
-const event = require('../event'); // jshint ignore:line
+import {describe, it, expect} from 'vitest';
+import * as event from '../event.ts';
 
 describe('event file', () => {
   function getBasicEvent() {
@@ -14,7 +14,7 @@ describe('event file', () => {
 
   describe('readEvent()', () => {
     it('should read event from disk', () => {
-      var r = event.readEvent(__dirname + '/mocks/storylines', 'test_storyline_1', 'event_1_1');
+      var r = event.readEvent(import.meta.dirname + '/mocks/storylines', 'test_storyline_1', 'event_1_1');
 
       expect(r).toContain('triggers');
       expect(r).toContain('g.test');
@@ -22,7 +22,7 @@ describe('event file', () => {
     });
 
     it('should read event from disk', () => {
-      var r = event.readEvent(__dirname + '/mocks/storylines', 'test_storyline_2', 'event_2_1');
+      var r = event.readEvent(import.meta.dirname + '/mocks/storylines', 'test_storyline_2', 'event_2_1');
 
       expect(r).toContain('triggers');
       expect(r).toContain('g.test');
@@ -564,7 +564,7 @@ Bonjour !
 
   describe('getEvent()', function() {
     it('should read and parse event from disk', () => {
-      expect(event.getEvent(__dirname + '/mocks/storylines', 'test_storyline_1', 'event_1_1', {locale: 'en_GB'})).toEqual({
+      expect(event.getEvent(import.meta.dirname + '/mocks/storylines', 'test_storyline_1', 'event_1_1', {locale: 'en_GB'})).toEqual({
         event: 'event_1_1',
         storyline: 'test_storyline_1',
         description: '<p>Potentially multiline, markdown description of your event</p>',

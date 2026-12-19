@@ -43,36 +43,7 @@
         </div>
       </div>
 
-    <script src="./storylines-web.js"></script>
-    <script src="./storylines.js"></script>
-    <script>
-"use strict";
-/* global Storylines, alert */
-var storyline;
-function startStory(story) {
-  var callbacks = {
-    displayEvent: window.displayEvent,
-    displayResources: window.displayResources
-  };
-
-  storyline = new Storylines(story, callbacks);
-  storyline.start();
-
-  Array.from(document.getElementsByClassName('story-title')).forEach(e => e.textContent = storyline.title);
-}
-
-
-// Download the story, and start!
-var storyUrl = document.location.hash ? document.location.hash.substr(1) : "./story.json";
-fetch(storyUrl)
-  .then(r => r.json())
-  .then(startStory)
-  .catch((e) => {
-    console.log(e);
-    alert("Unable to load story from URL anchor. Look in the console for details.");
-  });
-
-    </script>
+    <script type="module" src="./storylines-web.js"></script>
     <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
     <script src="debug.js"></script>
 
