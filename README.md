@@ -16,10 +16,10 @@ Add the engine to your story folder (`npm install --save-dev storylines`), then:
 
 * `npx storylines local .` serves the story on http://localhost:3000/, and recompiles it whenever a file changes. The *Debug* tab shows the current state, and lets you save and restore states.
 * `npx storylines check .` looks for mistakes the compiler can't see: variables read but never set (typos), variables set but never read, unknown resources, `+=` on variables never initialised, repeatable hard events that may loop forever.
-* `npx storylines play . 0 2 1 --seed 42` plays the story in the terminal, picking the first, third then second action, and prints the text of each event and the choices left. The seed makes the random choice of soft events reproducible.
+* `npx storylines play . 0 2 1` plays the story in the terminal, picking the first, third then second action, and prints the text of each event and the choices left.
 * `npx storylines build . site` writes a playable static website (HTML, JS and the compiled story) into `site/`, to publish anywhere.
 * `npx storylines compile . story.json` compiles the story to a single JSON file, and fails with an explanation if the story is invalid.
-* `npx storylines chart . summary.json chart.dot` plays every possible choice, lists the endings reached and the events never reached (also written to `summary.json`), and draws the storylines as a [graphviz](https://graphviz.org/) graph (`dot -Tsvg -o chart.svg chart.dot`). States that only differ in values no condition reads (often resources) are explored once. Soft events are picked at random: `--seed` makes a run reproducible, and trying a few seeds explores other orders. By convention, the chart expects the final event to be `storylines/end/end.md`.
+* `npx storylines chart . summary.json chart.dot` plays every possible choice, lists the endings reached and the events never reached (also written to `summary.json`), and draws the storylines as a [graphviz](https://graphviz.org/) graph (`dot -Tsvg -o chart.svg chart.dot`). States that only differ in values no condition reads (often resources) are explored once. By convention, the chart expects the final event to be `storylines/end/end.md`.
 
 ### Starting a story
 `cp -r node_modules/storylines/story-template/. .` adds two files to your story:

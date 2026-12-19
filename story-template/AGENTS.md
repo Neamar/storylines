@@ -8,8 +8,8 @@ The complete reference is `node_modules/storylines/specs/backend.md` (how a stor
 After every change:
 
 1. `npx storylines check .`: compiles the story and reports mistakes the compiler can't see: variables read but never set (usually a typo), variables set but never read, unknown resources or storylines, `+=` on a variable never initialised, repeatable hard events that may loop. Fix every error. Warnings can be legitimate (a flag for content not written yet); say so when you leave one.
-2. `npx storylines play . 0 1 0 --seed 42`: plays the story in the terminal, choosing the first action, then the second, then the first. It prints each event's text and, at the end, the choices available. Use it to walk through what you wrote. The seed makes the random choice of soft events reproducible; use the same seed to replay a path. `--state` prints the final state, to check your flags.
-3. `npx storylines chart . summary.json chart.dot --seed 42` explores every path, and lists the endings reached and the events never reached. Soft events are drawn at random: before concluding an event is unreachable, try a couple of seeds.
+2. `npx storylines play . 0 1 0`: plays the story in the terminal, choosing the first action, then the second, then the first. It prints each event's text and, at the end, the choices available. Use it to walk through what you wrote. The same choices always replay the same path. `--state` prints the final state, to check your flags.
+3. `npx storylines chart . summary.json chart.dot` explores every path, and lists the endings reached and the events never reached.
 
 The author reads the story with `npx storylines local .` (http://localhost:3000/). Every push to the main branch publishes it on GitHub Pages, provided `storylines check .` reports no errors.
 
@@ -43,7 +43,7 @@ The scouts come back at dusk. One of them is missing.
 > « Captain, there are others in this forest. »
 ```
 
-- **Triggers**: `hard` events are shown as soon as their condition is true; when several match, the highest `weight` wins. `soft` events are drawn at random among those that match, weighted by `weight`; they are used only when no hard event matches. Every event needs at least one trigger.
+- **Triggers**: `hard` events are shown as soon as their condition is true; when several match, the highest `weight` wins. `soft` events work the same way (highest `weight` wins), but are used only when no hard event matches. Ties go to the first event in alphabetical storyline/event order. Every event needs at least one trigger.
 - **Events are shown only once**, unless `repeatable: true`.
 - **`on_display`** operations run when the event is shown; action **`operations`** run when the action is picked. An action with nothing under it (`"[Continue]":`) just moves on.
 - **An event without actions ends the story.**

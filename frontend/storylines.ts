@@ -123,27 +123,16 @@ export default class Storylines {
   }
 
   /**
-   * Randomly draw a number between 0 and SUM(events.weight),
-   * then return correct event
+   * Highest weight wins; on ties, the first event in alphabetical storyline/event order
    */
-  doEventLottery(events: StoryEvent[]): StoryEvent {
-    const weight = (e: StoryEvent) => e.triggers.soft!.weight;
-    const sum = events.reduce((sum, e) => sum + weight(e), 0);
-    let number = Math.floor(sum * this.random());
-    return events.find((event) => {
-      if (number < weight(event)) {
-        return true;
-      }
-
-      number -= weight(event);
-      return false;
-    })!;
+  pickEvent(events: StoryEvent[], type: 'hard' | 'soft'): StoryEvent {
+    return events.reduce((best, e) => (e.triggers[type]!.weight > best.triggers[type]!.weight ? e : best));
   }
 
   /**
    * Displays the next event.
    * If there is at least one hard trigger matching, use it.
-   * Otherwise pick one of the soft events
+   * Otherwise pick the best soft event.
    * If still empty, set a value on the state informing no events are currently available.
    */
   nextEvent(): void {
@@ -155,16 +144,14 @@ export default class Storylines {
     const hardEvents = this.listAvailableHardEvents();
     this.log('Matching hard events: ', hardEvents);
     if (hardEvents.length > 0) {
-      // Highest weight wins; on ties, the first event (in storyline/event order)
-      const best = hardEvents.reduce((best, e) => (e.triggers.hard!.weight > best.triggers.hard!.weight ? e : best));
-      this.moveToEvent(best);
+      this.moveToEvent(this.pickEvent(hardEvents, 'hard'));
       return;
     }
 
     const softEvents = this.listAvailableSoftEvents();
     this.log('Matching soft events: ', softEvents);
     if (softEvents.length > 0) {
-      this.moveToEvent(this.doEventLottery(softEvents));
+      this.moveToEvent(this.pickEvent(softEvents, 'soft'));
       return;
     }
 
@@ -426,12 +413,5 @@ export default class Storylines {
     if (this.verbose) {
       console.log(...args);
     }
-  }
-
-  /**
-   * Extracted to its own function for easy mocking
-   */
-  random(): number {
-    return Math.random();
   }
 }

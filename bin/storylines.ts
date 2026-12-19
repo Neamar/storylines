@@ -79,41 +79,28 @@ program
   .description(
     'play every choice; print the endings reached and the events never reached, write them to summary (JSON) and the graph to dot (graphviz)',
   )
-  .option('-s, --seed <seed>', 'seed for the random choice of soft events (printed when not given)')
   .option('-v, --verbose', 'Verbose output')
-  .action(
-    (
-      story: string,
-      summary: string | undefined,
-      dot: string | undefined,
-      options: {seed?: string; verbose?: boolean},
-    ) => {
-      // A story folder, or an already compiled story
-      const bundle = fs.statSync(story).isDirectory()
-        ? compileStory(story)
-        : JSON.parse(fs.readFileSync(story, 'utf8'));
-      const seed = options.seed === undefined ? Math.floor(Math.random() * 1e6) : Number(options.seed);
-      console.log(`Seed: ${seed}`);
-      const {graph, ...result} = chart(bundle, {seed, verbose: options.verbose});
-      if (dot) {
-        fs.writeFileSync(dot, graph);
-      } else {
-        console.log(graph);
-      }
-      if (summary) {
-        fs.writeFileSync(summary, JSON.stringify(result, null, 2));
-      }
-      console.log('\nEndings reached:');
-      for (const [ending, count] of Object.entries(result.endings)) {
-        console.log(`  ${ending}: ${count} stories`);
-      }
-      console.log(
-        `\nEvents never reached (${result.unreached.length}):${result.unreached.map((e) => `\n  ${e}`).join('')}`,
-      );
-      console.log('Soft events are picked at random: try other seeds before concluding an event is unreachable.');
-      console.log(`\n${result.stories} stories, ${result.states} distinct states, in ${result.seconds}s`);
-    },
-  );
+  .action((story: string, summary: string | undefined, dot: string | undefined, options: {verbose?: boolean}) => {
+    // A story folder, or an already compiled story
+    const bundle = fs.statSync(story).isDirectory() ? compileStory(story) : JSON.parse(fs.readFileSync(story, 'utf8'));
+    const {graph, ...result} = chart(bundle, {verbose: options.verbose});
+    if (dot) {
+      fs.writeFileSync(dot, graph);
+    } else {
+      console.log(graph);
+    }
+    if (summary) {
+      fs.writeFileSync(summary, JSON.stringify(result, null, 2));
+    }
+    console.log('\nEndings reached:');
+    for (const [ending, count] of Object.entries(result.endings)) {
+      console.log(`  ${ending}: ${count} stories`);
+    }
+    console.log(
+      `\nEvents never reached (${result.unreached.length}):${result.unreached.map((e) => `\n  ${e}`).join('')}`,
+    );
+    console.log(`\n${result.stories} stories, ${result.states} distinct states, in ${result.seconds}s`);
+  });
 
 program
   .command('build <story> <folder>')
@@ -138,12 +125,10 @@ program
 program
   .command('play <story> [choices...]')
   .description('play the story in the terminal, picking the given choices (0 is the first one)')
-  .option('-s, --seed <seed>', 'seed for the random choice of soft events (printed when not given)')
   .option('--state', 'print the final state')
-  .action((story: string, choices: string[], options: {seed?: string; state?: boolean}) => {
-    const seed = options.seed === undefined ? Math.floor(Math.random() * 1e6) : Number(options.seed);
-    const result = play(compileStory(story), {choices: choices.map(Number), seed});
-    console.log(`Seed: ${seed}\n\n${result.transcript}`);
+  .action((story: string, choices: string[], options: {state?: boolean}) => {
+    const result = play(compileStory(story), {choices: choices.map(Number)});
+    console.log(result.transcript);
     if (options.state) {
       console.log(`\nState:\n${JSON.stringify(result.state, null, 2)}`);
     }
