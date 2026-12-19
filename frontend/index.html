@@ -13,7 +13,7 @@
   </head>
   <body>
     <nav class="navbar navbar-expand-sm navbar-dark bg-dark fixed-bottom">
-      <a class="navbar-brand story-title" href="#">Storylines</a>
+      <span class="navbar-brand story-title">Storylines</span>
       <span class="navbar-text mr-auto" id="resources">
       </span>
       <div class="nav nav-tabs" id="nav-tab" role="tablist">
@@ -31,48 +31,19 @@
 
         <div class="container tab-pane fade" id="nav-debug" role="tabpanel" aria-labelledby="nav-debug-tab">
           <div class="btn-group-vertical container">
-            <a class="btn btn-primary btn-lg btn-block btn-outline-primary mb-1" href="#" role="button" id="debug-next-event">nextEvent()</a>
+            <button type="button" class="btn btn-primary btn-lg btn-block btn-outline-primary mb-1" id="debug-next-event">nextEvent()</button>
           </div>
           <input type="text" class="form-control mb-1" id="debug-state-title" placeholder="State name" list="debug-available-states">
           <datalist id="debug-available-states"></datalist>
           <div class="mb-5">
-            <a class="btn btn-primary btn-block btn-outline-primary" href="#" role="button" id="debug-state-save">Save current state</a>
-            <a class="btn btn-primary btn-block btn-outline-primary" href="#" role="button" id="debug-state-load">Load state</a>
+            <button type="button" class="btn btn-primary btn-block btn-outline-primary" id="debug-state-save">Save current state</button>
+            <button type="button" class="btn btn-primary btn-block btn-outline-primary" id="debug-state-load">Load state</button>
           </div>
           <textarea id="debug-state"></textarea>
         </div>
       </div>
 
-    <script src="./storylines-web.js"></script>
-    <script src="./storylines.js"></script>
-    <script>
-"use strict";
-/* global Storylines, alert */
-var storyline;
-function startStory(story) {
-  var callbacks = {
-    displayEvent: window.displayEvent,
-    displayResources: window.displayResources
-  };
-
-  storyline = new Storylines(story, callbacks);
-  storyline.start();
-
-  Array.from(document.getElementsByClassName('story-title')).forEach(e => e.textContent = storyline.title);
-}
-
-
-// Download the story, and start!
-var storyUrl = document.location.hash ? document.location.hash.substr(1) : "./story.json";
-fetch(storyUrl)
-  .then(r => r.json())
-  .then(startStory)
-  .catch((e) => {
-    console.log(e);
-    alert("Unable to load story from URL anchor. Look in the console for details.");
-  });
-
-    </script>
+    <script type="module" src="./storylines-web.js"></script>
     <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
     <script src="debug.js"></script>
 

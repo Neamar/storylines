@@ -1,16 +1,31 @@
 {
   "name": "storylines",
-  "version": "2.1.8",
+  "version": "3.0.0",
   "description": "Will you go down a hole or up a hill?",
-  "main": "backend/compile.js",
+  "type": "module",
+  "main": "dist/backend/compile.js",
+  "types": "dist/backend/compile.d.ts",
   "bin": {
-    "storylines": "./bin/storylines.js"
+    "storylines": "./dist/bin/storylines.js"
+  },
+  "files": [
+    "dist",
+    "frontend/index.html",
+    "frontend/storyline.css",
+    "frontend/debug.js",
+    "frontend/story.json"
+  ],
+  "engines": {
+    "node": ">=20"
   },
   "scripts": {
-    "local": "node bin/frontend.js",
-    "lint": "eslint .",
-    "storylines": "node bin/storylines.js",
-    "test": "jest --coverage"
+    "build": "tsc",
+    "prepare": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "local": "npm run build && node dist/bin/storylines.js local",
+    "test": "vitest run",
+    "format": "biome check --write ."
   },
   "repository": {
     "type": "git",
@@ -23,19 +38,16 @@
   },
   "homepage": "https://github.com/Neamar/storylines#readme",
   "dependencies": {
-    "commander": "^4.1.0",
-    "express": "^4.17.1",
-    "front-matter": "^3.1.0",
-    "jest": "^24.9.0",
-    "marked": "^0.8.0",
-    "nodemon": "^2.0.2"
+    "commander": "^15.1.0",
+    "express": "^5.3.0",
+    "front-matter": "^4.0.2",
+    "marked": "^18.4.0"
   },
   "devDependencies": {
-    "@types/jest": "^24.9.0",
-    "eslint": "^6.8.0"
-  },
-  "jest": {
-    "collectCoverage": true,
-    "testURL": "http://localhost/"
+    "@biomejs/biome": "2.6.10",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

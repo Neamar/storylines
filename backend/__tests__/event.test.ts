@@ -1,5 +1,5 @@
-'use strict';
-const event = require('../event'); // jshint ignore:line
+import {describe, expect, it} from 'vitest';
+import * as event from '../event.ts';
 
 describe('event file', () => {
   function getBasicEvent() {
@@ -12,17 +12,21 @@ describe('event file', () => {
     };
   }
 
+  function getValidEvent() {
+    return {...getBasicEvent(), triggers: {soft: {condition: 'g.test == true'}}};
+  }
+
   describe('readEvent()', () => {
     it('should read event from disk', () => {
-      var r = event.readEvent(__dirname + '/mocks/storylines', 'test_storyline_1', 'event_1_1');
+      var r = event.readEvent(`${import.meta.dirname}/mocks/storylines`, 'test_storyline_1', 'event_1_1');
 
       expect(r).toContain('triggers');
       expect(r).toContain('g.test');
       expect(r).toContain('---');
     });
 
-    it('should read event from disk', () => {
-      var r = event.readEvent(__dirname + '/mocks/storylines', 'test_storyline_2', 'event_2_1');
+    it('should read event from disk (other storyline)', () => {
+      var r = event.readEvent(`${import.meta.dirname}/mocks/storylines`, 'test_storyline_2', 'event_2_1');
 
       expect(r).toContain('triggers');
       expect(r).toContain('g.test');
@@ -30,19 +34,24 @@ describe('event file', () => {
     });
   });
 
-  describe('buildEvent()', function() {
+  describe('buildEvent()', () => {
     it('should fail on invalid event', () => {
       expect(() => event.buildEvent('FAKE', 's', 'e')).toThrow(/valid FrontMatter/);
     });
 
     it('should transform front matter content to a JavaScript object', () => {
-      var e = event.buildEvent(`---
+      var e = event.buildEvent(
+        `---
 triggers:
     soft:
         condition: g.test == true
 ---
 TEST
-`, 'storyline_slug', 'event_slug', {locale: 'en_GB'});
+`,
+        'storyline_slug',
+        'event_slug',
+        {locale: 'en_GB'},
+      );
 
       expect(e).toHaveProperty('description', '<p>TEST</p>');
       expect(e).toHaveProperty('event', 'event_slug');
@@ -53,38 +62,49 @@ TEST
     });
 
     it('should parse markdown', () => {
-      var e = event.buildEvent(`---
+      var e = event.buildEvent(
+        `---
 triggers:
     soft:
         condition: g.test == true
 ---
 *Hello...*
-`, 'storyline_slug', 'event_slug', {locale: 'en_GB'});
+`,
+        'storyline_slug',
+        'event_slug',
+        {locale: 'en_GB'},
+      );
 
       expect(e).toHaveProperty('description', '<p><em>Hello&hellip;</em></p>');
     });
 
     it('should apply locale rules', () => {
-      var e = event.buildEvent(`---
+      var e = event.buildEvent(
+        `---
 triggers:
     soft:
         condition: g.test == true
 ---
 Bonjour !
-`, 'storyline_slug', 'event_slug', {locale: 'fr_FR'});
+`,
+        'storyline_slug',
+        'event_slug',
+        {locale: 'fr_FR'},
+      );
 
       expect(e).toHaveProperty('description', '<p>Bonjour&nbsp;!</p>');
     });
   });
 
-  describe('validateEvent()', function() {
-
+  describe('validateEvent()', () => {
     it('should ensure storyline slug is present', () => {
       expect(() => event.validateEvent({})).toThrow(/Missing storyline slug/i);
     });
 
     it('should ensure storyline is a slug', () => {
-      expect(() => event.validateEvent({storyline: 'not a slug'})).toThrow(/storyline should be of type 'slug', not 'string'/i);
+      expect(() => event.validateEvent({storyline: 'not a slug'})).toThrow(
+        /storyline should be of type 'slug', not 'string'/i,
+      );
     });
 
     it('should ensure event slug is present', () => {
@@ -92,15 +112,27 @@ Bonjour !
     });
 
     it('should ensure event is a slug', () => {
-      expect(() => event.validateEvent({storyline: 'storyline_slug', event: 'not a slug'})).toThrow(/event should be of type 'slug', not 'string'/i);
+      expect(() => event.validateEvent({storyline: 'storyline_slug', event: 'not a slug'})).toThrow(
+        /event should be of type 'slug', not 'string'/i,
+      );
     });
 
     it('should ensure description is present', () => {
-      expect(() => event.validateEvent({event: 'event_slug', storyline: 'storyline_slug'})).toThrow(/Missing event description/i);
+      expect(() => event.validateEvent({event: 'event_slug', storyline: 'storyline_slug'})).toThrow(
+        /Missing event description/i,
+      );
     });
 
     it('should work with the most basic event', () => {
-      expect(event.validateEvent(getBasicEvent())).toEqual(getBasicEvent());
+      expect(event.validateEvent(getValidEvent())).toEqual(getValidEvent());
+    });
+
+    it('should require triggers', () => {
+      expect(() => event.validateEvent(getBasicEvent())).toThrow(/Missing triggers/i);
+    });
+
+    it('should require at least one trigger', () => {
+      expect(() => event.validateEvent({...getBasicEvent(), triggers: {}})).toThrow(/Missing triggers/i);
     });
 
     describe('Trigger validation', () => {
@@ -113,16 +145,18 @@ Bonjour !
       it('should ensure triggers only contain hard or soft constraints', () => {
         var e = getBasicEvent();
         e.triggers = {
-          nonexisting: {}
+          nonexisting: {},
         };
 
-        expect(() => event.validateEvent(e)).toThrow(/Triggers cannot be 'nonexisting'. Possible types are: hard, soft/i);
+        expect(() => event.validateEvent(e)).toThrow(
+          /Triggers cannot be 'nonexisting'. Possible types are: hard, soft/i,
+        );
       });
 
       it('should ensure hard triggers have a condition property', () => {
         var e = getBasicEvent();
         e.triggers = {
-          hard: {}
+          hard: {},
         };
 
         expect(() => event.validateEvent(e)).toThrow(/Triggers must include condition/i);
@@ -133,8 +167,8 @@ Bonjour !
         e.triggers = {
           hard: {
             condition: '',
-            weight: false
-          }
+            weight: false,
+          },
         };
 
         expect(() => event.validateEvent(e)).toThrow(/weight should be of type 'number', not 'boolean'/i);
@@ -145,8 +179,8 @@ Bonjour !
         e.triggers = {
           hard: {
             condition: '',
-            weight: 15
-          }
+            weight: 15,
+          },
         };
 
         expect(event.validateEvent(e)).toHaveProperty('triggers.hard.weight', 15);
@@ -155,7 +189,7 @@ Bonjour !
       it('should ensure soft triggers have a condition property', () => {
         var e = getBasicEvent();
         e.triggers = {
-          soft: {}
+          soft: {},
         };
 
         expect(() => event.validateEvent(e)).toThrow(/Triggers must include condition/i);
@@ -166,8 +200,8 @@ Bonjour !
         e.triggers = {
           soft: {
             condition: '',
-            weight: false
-          }
+            weight: false,
+          },
         };
 
         expect(() => event.validateEvent(e)).toThrow(/weight should be of type 'number', not 'boolean'/i);
@@ -178,8 +212,8 @@ Bonjour !
         e.triggers = {
           soft: {
             condition: '',
-            weight: 15
-          }
+            weight: 15,
+          },
         };
 
         expect(event.validateEvent(e)).toHaveProperty('triggers.soft.weight', 15);
@@ -192,62 +226,57 @@ Bonjour !
         e.triggers = {
           soft: {
             condition: '',
-            weight: 15
-          }
+            weight: 15,
+          },
         };
         e.actions = [];
 
         expect(() => event.validateEvent(e)).toThrow(/actions should be of type 'object', not 'array'/i);
       });
 
-      it('should ensure actions contain an operations key', () => {
-        var e = getBasicEvent();
-        e.triggers = {
-          soft: {
-            condition: '',
-            weight: 15
-          }
-        };
+      it('should accept actions without operations, and empty actions', () => {
+        var e = getValidEvent();
         e.actions = {
-          OK: {}
+          OK: {},
+          Empty: null,
         };
 
-        expect(() => event.validateEvent(e)).toThrow(/Actions must include operations/i);
+        expect(event.validateEvent(e)).toHaveProperty('actions.Empty', null);
       });
 
       it('should ensure actions operations is an array', () => {
-        var e = getBasicEvent();
+        var e = getValidEvent();
         e.actions = {
           OK: {
-            operations: false
-          }
+            operations: false,
+          },
         };
 
         expect(() => event.validateEvent(e)).toThrow(/operations should be of type 'array', not 'boolean'/i);
       });
 
-      it('should ensure actions condition is an array', () => {
-        var e = getBasicEvent();
+      it('should ensure actions condition is a string or an object', () => {
+        var e = getValidEvent();
         e.actions = {
           OK: {
             operations: [],
-            condition: false
-          }
+            condition: false,
+          },
         };
 
-        expect(() => event.validateEvent(e)).toThrow(/condition should be of type 'array', not 'boolean'/i);
+        expect(() => event.validateEvent(e)).toThrow(/condition should be of type 'string', not 'boolean'/i);
       });
     });
   });
 
   describe('on_display operations', () => {
     it('should accept empty on_display', () => {
-      var e = getBasicEvent();
+      var e = getValidEvent();
       expect(event.validateEvent(e)).toHaveProperty('event', e.event);
     });
 
     it('should ensure on_display is an array', () => {
-      var e = getBasicEvent();
+      var e = getValidEvent();
       e.on_display = {};
 
       expect(() => event.validateEvent(e)).toThrow(/on_display should be of type 'array', not 'object'/i);
@@ -262,20 +291,20 @@ Bonjour !
           soft: {
             condition: 'global.something == true',
             weight: 1,
-          }
+          },
         };
 
         var expected = getBasicEvent();
         expected.triggers = {
           soft: {
             condition: {
-              '_type': 'atomic_condition',
-              lhs: {'_type': 'state', 'data': ['global', 'something']},
+              _type: 'atomic_condition',
+              lhs: {_type: 'state', data: ['global', 'something']},
               operator: '==',
-              rhs: true
+              rhs: true,
             },
             weight: 1,
-          }
+          },
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
@@ -285,14 +314,9 @@ Bonjour !
         var e = getBasicEvent();
         e.triggers = {
           hard: {
-            condition: {
-              'AND': [
-                'global.something == true',
-                'sl.foo >= 150'
-              ]
-            },
+            condition: 'global.something == true AND sl.foo >= 150',
             weight: 1,
-          }
+          },
         };
 
         var expected = getBasicEvent();
@@ -304,20 +328,20 @@ Bonjour !
               conditions: [
                 {
                   _type: 'atomic_condition',
-                  lhs: {'_type': 'state', 'data': ['global', 'something']},
+                  lhs: {_type: 'state', data: ['global', 'something']},
                   operator: '==',
-                  rhs: true
+                  rhs: true,
                 },
                 {
                   _type: 'atomic_condition',
-                  lhs: {'_type': 'state', 'data': ['storylines', 'storyline_slug', 'foo']},
+                  lhs: {_type: 'state', data: ['storylines', 'storyline_slug', 'foo']},
                   operator: '>=',
-                  rhs: 150
+                  rhs: 150,
                 },
-              ]
+              ],
             },
             weight: 1,
-          }
+          },
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
@@ -328,7 +352,7 @@ Bonjour !
         e.triggers = {
           hard: {
             condition: 'global.something == true',
-          }
+          },
         };
 
         var expected = getBasicEvent();
@@ -336,12 +360,12 @@ Bonjour !
           hard: {
             condition: {
               _type: 'atomic_condition',
-              lhs: {'_type': 'state', 'data': ['global', 'something']},
+              lhs: {_type: 'state', data: ['global', 'something']},
               operator: '==',
-              rhs: true
+              rhs: true,
             },
             weight: 1,
-          }
+          },
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
@@ -351,14 +375,9 @@ Bonjour !
         var e = getBasicEvent();
         e.triggers = {
           soft: {
-            condition: {
-              AND: [
-                'sl.something == true',
-                'r.foo >= 150'
-              ],
-            },
+            condition: 'sl.something == true AND r.foo >= 150',
             weight: 1,
-          }
+          },
         };
 
         var expected = getBasicEvent();
@@ -370,20 +389,20 @@ Bonjour !
               conditions: [
                 {
                   _type: 'atomic_condition',
-                  lhs: {'_type': 'state', 'data': ['storylines', 'storyline_slug', 'something']},
+                  lhs: {_type: 'state', data: ['storylines', 'storyline_slug', 'something']},
                   operator: '==',
-                  rhs: true
+                  rhs: true,
                 },
                 {
                   _type: 'atomic_condition',
-                  lhs: {'_type': 'state', 'data': ['resources', 'foo']},
+                  lhs: {_type: 'state', data: ['resources', 'foo']},
                   operator: '>=',
-                  rhs: 150
+                  rhs: 150,
                 },
               ],
             },
             weight: 1,
-          }
+          },
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
@@ -399,22 +418,19 @@ Bonjour !
 
       it('should parse enclosed operations', () => {
         var e = getBasicEvent();
-        e.on_display = [
-          'global.something = true',
-          'resources.foo += 150'
-        ];
+        e.on_display = ['global.something = true', 'resources.foo += 150'];
 
         var expected = getBasicEvent();
         expected.on_display = [
           {
-            lhs: {'_type': 'state', 'data': ['global', 'something']},
+            lhs: {_type: 'state', data: ['global', 'something']},
             operator: '=',
-            rhs: true
+            rhs: true,
           },
           {
-            lhs: {'_type': 'state', 'data': ['resources', 'foo']},
+            lhs: {_type: 'state', data: ['resources', 'foo']},
             operator: '+=',
-            rhs: 150
+            rhs: 150,
           },
         ];
 
@@ -427,11 +443,8 @@ Bonjour !
         var e = getBasicEvent();
         e.actions = {
           OK: {
-            operations: [
-              'global.something = true',
-              'resources.foo += 150'
-            ]
-          }
+            operations: ['global.something = true', 'resources.foo += 150'],
+          },
         };
 
         var expected = getBasicEvent();
@@ -439,17 +452,17 @@ Bonjour !
           OK: {
             operations: [
               {
-                lhs: {'_type': 'state', 'data': ['global', 'something']},
+                lhs: {_type: 'state', data: ['global', 'something']},
                 operator: '=',
-                rhs: true
+                rhs: true,
               },
               {
-                lhs: {'_type': 'state', 'data': ['resources', 'foo']},
+                lhs: {_type: 'state', data: ['resources', 'foo']},
                 operator: '+=',
-                rhs: 150
+                rhs: 150,
               },
-            ]
-          }
+            ],
+          },
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
@@ -459,16 +472,12 @@ Bonjour !
         var e = getBasicEvent();
         e.actions = {
           OK: {
-            operations: [
-              'global.something = true',
-            ]
+            operations: ['global.something = true'],
           },
           KO: {
             condition: 'global.testval == 123',
-            operations: [
-              'global.something = false',
-            ]
-          }
+            operations: ['global.something = false'],
+          },
         };
 
         var expected = getBasicEvent();
@@ -476,26 +485,26 @@ Bonjour !
           OK: {
             operations: [
               {
-                lhs: {'_type': 'state', 'data': ['global', 'something']},
+                lhs: {_type: 'state', data: ['global', 'something']},
                 operator: '=',
-                rhs: true
+                rhs: true,
               },
-            ]
+            ],
           },
           KO: {
             condition: {
               _type: 'atomic_condition',
-              lhs: {'_type': 'state', 'data': ['global', 'testval']},
+              lhs: {_type: 'state', data: ['global', 'testval']},
               operator: '==',
-              rhs: 123
+              rhs: 123,
             },
             operations: [
               {
-                lhs: {'_type': 'state', 'data': ['global', 'something']},
+                lhs: {_type: 'state', data: ['global', 'something']},
                 operator: '=',
-                rhs: false
+                rhs: false,
               },
-            ]
+            ],
           },
         };
 
@@ -506,11 +515,8 @@ Bonjour !
         var e = getBasicEvent();
         e.actions = {
           OK: {
-            operations: [
-              "sl.something = 'ABC'",
-              'r.foo *= 5'
-            ]
-          }
+            operations: ["sl.something = 'ABC'", 'r.foo *= 5'],
+          },
         };
 
         var expected = getBasicEvent();
@@ -518,20 +524,43 @@ Bonjour !
           OK: {
             operations: [
               {
-                lhs: {'_type': 'state', 'data': ['storylines', 'storyline_slug', 'something']},
+                lhs: {_type: 'state', data: ['storylines', 'storyline_slug', 'something']},
                 operator: '=',
-                rhs: 'ABC'
+                rhs: 'ABC',
               },
               {
-                lhs: {'_type': 'state', 'data': ['resources', 'foo']},
+                lhs: {_type: 'state', data: ['resources', 'foo']},
                 operator: '*=',
-                rhs: 5
+                rhs: 5,
               },
-            ]
-          }
+            ],
+          },
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
+      });
+    });
+
+    describe('Actions edge cases', () => {
+      it('should turn an empty action into an action without operations', () => {
+        var e = getBasicEvent();
+        e.actions = {Continue: null};
+
+        expect(event.parseEvent(e)).toHaveProperty('actions.Continue', {operations: []});
+      });
+
+      it('should refuse comparison operators in operations', () => {
+        var e = getBasicEvent();
+        e.actions = {OK: {operations: ['g.foo == 1']}};
+
+        expect(() => event.parseEvent(e)).toThrow(/Use '=' to assign/);
+      });
+
+      it('should refuse operations on constants', () => {
+        var e = getBasicEvent();
+        e.on_display = ['"foo" = 1'];
+
+        expect(() => event.parseEvent(e)).toThrow(/must be a state access/);
       });
     });
 
@@ -559,12 +588,13 @@ Bonjour !
         expect(event.parseEvent(e)).toEqual(expected);
       });
     });
-
   });
 
-  describe('getEvent()', function() {
+  describe('getEvent()', () => {
     it('should read and parse event from disk', () => {
-      expect(event.getEvent(__dirname + '/mocks/storylines', 'test_storyline_1', 'event_1_1', {locale: 'en_GB'})).toEqual({
+      expect(
+        event.getEvent(`${import.meta.dirname}/mocks/storylines`, 'test_storyline_1', 'event_1_1', {locale: 'en_GB'}),
+      ).toEqual({
         event: 'event_1_1',
         storyline: 'test_storyline_1',
         description: '<p>Potentially multiline, markdown description of your event</p>',
@@ -574,24 +604,24 @@ Bonjour !
           soft: {
             condition: {
               _type: 'atomic_condition',
-              lhs: {'_type': 'state', 'data': ['global', 'test']},
+              lhs: {_type: 'state', data: ['global', 'test']},
               operator: '==',
-              rhs: true
+              rhs: true,
             },
             weight: 1,
-          }
+          },
         },
         actions: {
           OK: {
             operations: [
               {
-                lhs: {'_type': 'state', 'data': ['global', 'test']},
+                lhs: {_type: 'state', data: ['global', 'test']},
                 operator: '=',
-                rhs: false
-              }
-            ]
-          }
-        }
+                rhs: false,
+              },
+            ],
+          },
+        },
       });
     });
   });

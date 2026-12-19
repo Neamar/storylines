@@ -1,9 +1,9 @@
-'use strict';
-const bundle = require('../bundle.js');
+import {describe, expect, it} from 'vitest';
+import * as bundle from '../bundle.ts';
 
 describe('storyBundle()', () => {
   it('should bundle a proper story', () => {
-    var b = bundle.storyBundle(__dirname + '/mocks', 'storyline.config.yml', 'storylines');
+    var b = bundle.storyBundle(`${import.meta.dirname}/mocks`, 'storyline.config.yml', 'storylines');
 
     expect(b).toHaveProperty('version', 1);
     expect(b).toHaveProperty('story_title', 'Title for your story');
@@ -11,7 +11,7 @@ describe('storyBundle()', () => {
     expect(b).toHaveProperty('events');
     expect(b).toHaveProperty('events.0.storyline', 'test_storyline_1');
     expect(b).toHaveProperty('events.0.event', 'event_1_1');
-    expect(b).toHaveProperty('events.0.triggers.soft.condition.lhs', {'_type': 'state', 'data': ['global', 'test']});
+    expect(b).toHaveProperty('events.0.triggers.soft.condition.lhs', {_type: 'state', data: ['global', 'test']});
     expect(b).toHaveProperty('default_state.resources', {resource1: 100, resource2: 'ABC'});
     expect(b).toHaveProperty('default_state.storylines', {test_storyline_1: {}, test_storyline_2: {}});
   });

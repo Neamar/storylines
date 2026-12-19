@@ -1,46 +1,54 @@
-#!/usr/bin/env node
-'use strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import Storyline from '../frontend/storylines.ts';
+import type {State, StoryBundle} from '../types.ts';
 
-const fs = require('fs');
-const crypto = require('crypto');
-const Storyline = require('../frontend/storylines.js');
+interface Node {
+  isEntryPoint: boolean;
+  isExitPoint: boolean;
+  isFinal: boolean;
+  direct: Set<string>;
+  indirect: Set<string>;
+}
 
-module.exports = function(storyPath, rawPath, dotPath, verbose) {
-  let startDate = new Date();
+export default function chart(storyPath: string, rawPath?: string, dotPath?: string, verbose = false): void {
+  const startDate = new Date();
   let totalStories = 0;
   let lastPercentage = 0;
 
-  const stories = new Set();
-  const states = new Set();
-  const story = JSON.parse(fs.readFileSync(storyPath).toString());
-  let currentActions = [];
+  const stories = new Set<string>();
+  const states = new Set<string>();
+  const story: StoryBundle = JSON.parse(fs.readFileSync(storyPath).toString());
+  let currentActions: string[] = [];
   const callbacks = {
-    displayEvent: function(event, actions) {
+    displayEvent: (_event: string, actions: string[]) => {
       currentActions = actions;
     },
-    displayResources: function() {}
+    displayResources: () => {},
   };
   const storyline = new Storyline(story, callbacks);
-  storyline._nextEvent = storyline.nextEvent;
   storyline.start();
 
-
-  function serializeState(state) {
+  function serializeState(state: State): string {
     return JSON.stringify(state);
   }
 
-
-  function deserializeState(serializedState) {
+  function deserializeState(serializedState: string): State {
     return JSON.parse(serializedState);
   }
 
   console.log('Exploring storylines...');
-  function walkTree(serializedState, chainOfEvents, depth, leftProgress, rightProgress) {
+  function walkTree(
+    serializedState: string,
+    chainOfEvents: string[],
+    depth: number,
+    leftProgress: number,
+    rightProgress: number,
+  ): void {
+    const actionsAtThisPoint = currentActions;
 
-    let actionsAtThisPoint = currentActions;
-
-    let currentEvent = storyline.currentEvent;
-    let currentEventSlug = storyline.getEventSlug(storyline.currentEvent);
+    const currentEvent = storyline.currentEvent!;
+    const currentEventSlug = storyline.getEventSlug(currentEvent);
 
     chainOfEvents = chainOfEvents.slice(0);
     chainOfEvents.push(currentEventSlug);
@@ -53,7 +61,7 @@ module.exports = function(storyPath, rawPath, dotPath, verbose) {
       return;
     }
 
-    let stateHash = crypto.createHash('md5').update(serializedState).digest('hex');
+    const stateHash = crypto.createHash('md5').update(serializedState).digest('hex');
     if (states.has(stateHash)) {
       // We've already seen this state before,
       // We don't need to do anything as it's been covered in another iteration
@@ -63,13 +71,14 @@ module.exports = function(storyPath, rawPath, dotPath, verbose) {
     // Add the current state to known states
     states.add(stateHash);
 
-    actionsAtThisPoint.forEach(function(action, index) {
+    actionsAtThisPoint.forEach((action, index) => {
       // Reset state
       storyline.state = deserializeState(serializedState);
       storyline.currentEvent = currentEvent;
 
-      let progressPercentage = leftProgress + (rightProgress - leftProgress) / actionsAtThisPoint.length * index;
-      let nextProgressPercentage = leftProgress + (rightProgress - leftProgress) / actionsAtThisPoint.length * (index + 1);
+      const progressPercentage = leftProgress + ((rightProgress - leftProgress) / actionsAtThisPoint.length) * index;
+      const nextProgressPercentage =
+        leftProgress + ((rightProgress - leftProgress) / actionsAtThisPoint.length) * (index + 1);
       if (verbose) {
         console.log(`${' '.repeat(depth * 2)}"${action}" on ${currentEventSlug} (${progressPercentage}%)`);
       }
@@ -82,15 +91,13 @@ module.exports = function(storyPath, rawPath, dotPath, verbose) {
       storyline.respondToEvent(action);
 
       // Serialize our new state and recursively keep going
-      let newSerializedState = serializeState(storyline.state);
+      const newSerializedState = serializeState(storyline.state);
       walkTree(newSerializedState, chainOfEvents, depth + 1, progressPercentage, nextProgressPercentage);
     });
   }
 
-
-  const chainOfEvents = [];
+  const chainOfEvents: string[] = [];
   const originalSerializedState = serializeState(storyline.state);
-
 
   // Walk all the paths!
   walkTree(originalSerializedState, chainOfEvents, 0, 0, 100);
@@ -101,39 +108,38 @@ module.exports = function(storyPath, rawPath, dotPath, verbose) {
   states.clear();
 
   // Transform the stories (currently, stringified) to a structure that can be dealt with easily
-  const allStories = Array.from(stories).map(s => s.split(','));
+  const allStories = Array.from(stories).map((s) => s.split(','));
 
   // Free up stories set, we won't need it anymore
   stories.clear();
 
-  const allStorylines = storyline.events.reduce((acc, event) => acc.add(event.storyline), new Set());
+  const allStorylines = new Set(storyline.events.map((event) => event.storyline));
   if (rawPath) {
     if (totalStories < 1000000) {
       console.log('Writing raw stories');
       fs.writeFileSync(rawPath, JSON.stringify(allStories, null, 2));
-    }
-    else {
+    } else {
       console.log('Storyline is too big, not writing raw stories');
     }
   }
 
-  function getDefaultNode() {
+  function getDefaultNode(): Node {
     return {
       isEntryPoint: false,
       isExitPoint: false,
       isFinal: false,
       direct: new Set(),
-      indirect: new Set()
+      indirect: new Set(),
     };
   }
 
-  function buildRelationsWithinStoryline(storyline) {
-    const relations = {};
-    const storylinePrefix = storyline + '/';
-    allStories.forEach(function(story) {
-      let lastKnownEventInStoryline = null;
+  function buildRelationsWithinStoryline(storyline: string): Record<string, Node> {
+    const relations: Record<string, Node> = {};
+    const storylinePrefix = `${storyline}/`;
+    allStories.forEach((story) => {
+      let lastKnownEventInStoryline: string | null = null;
       let lastEventWasInStoryline = false;
-      story.forEach(function(event) {
+      story.forEach((event) => {
         if (event.startsWith(storylinePrefix)) {
           if (!lastKnownEventInStoryline) {
             // Initial event
@@ -153,14 +159,12 @@ module.exports = function(storyPath, rawPath, dotPath, verbose) {
 
           if (lastEventWasInStoryline) {
             relations[lastKnownEventInStoryline].direct.add(event);
-          }
-          else {
+          } else {
             relations[lastKnownEventInStoryline].indirect.add(event);
           }
           lastKnownEventInStoryline = event;
           lastEventWasInStoryline = true;
-        }
-        else {
+        } else {
           lastEventWasInStoryline = false;
         }
       });
@@ -177,32 +181,31 @@ module.exports = function(storyPath, rawPath, dotPath, verbose) {
       }
 
       // Identify final events too
-      let lastEvent = story[story.length - 1];
+      const lastEvent = story[story.length - 1];
       if (!relations[lastEvent]) {
         relations[lastEvent] = getDefaultNode();
       }
-      if (lastEvent == lastKnownEventInStoryline) {
+      if (lastEvent === lastKnownEventInStoryline) {
         relations[lastEvent].isFinal = true;
         relations[lastEvent].isExitPoint = true;
       }
-
     });
     return relations;
   }
 
-  console.log('And bulding graph.');
+  console.log('And building graph.');
 
   let graph = 'digraph G {';
-  allStorylines.forEach(function(storyline) {
+  allStorylines.forEach((storyline) => {
     graph += `\nsubgraph cluster_${storyline} {\n
     style=filled;
     color=lightgrey;
     node [style=filled,color=black,shape=box,fillcolor=white];
     label = "${storyline}";\n`;
     const relations = buildRelationsWithinStoryline(storyline);
-    Object.keys(relations).forEach(function(from) {
+    Object.keys(relations).forEach((from) => {
       if (relations[from].isEntryPoint || relations[from].isExitPoint || relations[from].isFinal) {
-        let attributes = ['filled'];
+        const attributes = ['filled'];
         let color = 'black';
         if (relations[from].isEntryPoint) {
           attributes.push('bold');
@@ -217,14 +220,14 @@ module.exports = function(storyPath, rawPath, dotPath, verbose) {
         graph += `    "${from}" [style="${attributes.join(',')}",color=${color}]\n`;
       }
 
-      Array.from(relations[from].direct).forEach(function(to) {
+      Array.from(relations[from].direct).forEach((to) => {
         // Skip direct edges that are sometimes indirect
         if (!relations[from].indirect.has(to)) {
           graph += `    "${from}" -> "${to}"\n`;
         }
       });
 
-      Array.from(relations[from].indirect).forEach(function(to) {
+      Array.from(relations[from].indirect).forEach((to) => {
         graph += `    "${from}" -> "${to}" [style="dashed"];\n`;
       });
     });
@@ -233,14 +236,12 @@ module.exports = function(storyPath, rawPath, dotPath, verbose) {
 
   graph += '}';
 
-
   if (dotPath) {
     fs.writeFileSync(dotPath, graph);
-  }
-  else {
+  } else {
     console.log(graph);
   }
 
-  let endDate = new Date();
-  console.log(`Generated ${totalStories} stories in ${Math.round((endDate - startDate) / 1000)}s`);
-};
+  const endDate = new Date();
+  console.log(`Generated ${totalStories} stories in ${Math.round((endDate.getTime() - startDate.getTime()) / 1000)}s`);
+}

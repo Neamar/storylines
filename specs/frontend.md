@@ -20,13 +20,15 @@ The engine iterates over all the *Events*, and builds two lists:
 The following logic then applies:
 
 * If the first list is not empty,
-    - Pick the first event within the list, set it as *Current Event*, and move on to "Resolving an event".
+    - Pick the event with the highest hard trigger `weight` (on ties, the first one in alphabetical storyline/event order), set it as *Current Event*, and move on to "Resolving an event".
 * Otherwise,
     - Sum all the `weight` of matching events in the Soft list
     - Randomly pick a number between 0 and the sum calculated above
     - Find the associated event (weighted lottery), set it as *Current Event*, and move on to "Resolving an event"
 * If both lists are empty, and `global.no_events_available` is falsy, set `global.no_events_available` to `true`, and regenerate the matching lists
 * If both lists are empty, and `global.no_events_available` is `true`, the engine throws an error "No Events available."
+
+The engine never resets `global.no_events_available`: a *Story* typically has an end event with a `global.no_events_available` hard trigger.
 
 ### Displaying an event
 The *Current Event* description is displayed to the *Reader*.
@@ -38,7 +40,7 @@ If no actions are available, see "Special case: actionless events".
 ### Resolving an event
 Upon clicking an action, the selected action operations are applied, updating the user *State*.
 
-The engine then push into the *State* `history` key an array containing the event slug and the action taken. Note that this key is not available from the *Events*.
+If the *Current Event* is not `repeatable`, the engine records it in the *State* `viewed_events` key, so it is never picked again. Note that this key is not available from the *Events*: use an operation to set a flag if another event needs to know.
 
 The UI for *Resources* is updated.
 
