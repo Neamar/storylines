@@ -1,10 +1,9 @@
-// Play a story in the terminal, following a list of choices. With the same seed, the same choices give the same story.
+// Play a story in the terminal, following a list of choices. The same choices always give the same story.
 import Storylines from '../frontend/storylines.ts';
 import type {State, StoryBundle} from '../types.ts';
 
 export interface PlayOptions {
   choices: number[];
-  seed: number;
 }
 
 export interface PlayResult {
@@ -44,18 +43,6 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-// Small deterministic random number generator (mulberry32)
-export function seededRandom(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 export function play(story: StoryBundle, options: PlayOptions): PlayResult {
   const lines: string[] = [];
   let description = '';
@@ -67,7 +54,6 @@ export function play(story: StoryBundle, options: PlayOptions): PlayResult {
     },
     displayResources: () => {},
   });
-  storyline.random = seededRandom(options.seed);
 
   const showEvent = () => {
     lines.push(`## ${storyline.getEventSlug(storyline.currentEvent!)}`, '', htmlToText(description), '');

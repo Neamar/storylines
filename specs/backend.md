@@ -157,7 +157,7 @@ Here are the possible keys:
         + `weight`, an integer, defaults to 1. If more than one event have a matching hard trigger during event selection, the event with the highest `weight` will be displayed to the user (on ties, the first one in alphabetical storyline/event order).
     - `soft`, an object. Available keys are:
         + `condition`, a condition. See "Conditions & operations" below for details.
-        + `weight`, an integer, defaults to 1. Any value higher than 1 will mean this event has more probability to appear to the user (10 means this event counts for 10 in the lottery)
+        + `weight`, an integer, defaults to 1. If more than one event have a matching soft trigger during event selection (and no hard trigger matches), the event with the highest `weight` will be displayed to the user (on ties, the first one in alphabetical storyline/event order).
 * `on_display`, a list of operations that will be applied when this event is displayed to the *Reader*. See "Conditions & operations" below for details.
 * `actions`, an object of available actions for the *Reader*. The only time when this object can be empty is for end events, to finish the story. Each action key is the name that will be displayed. Within this key:
     - `condition`, an optional condition that has to be met for this action to be visible to the *Reader*. See "Conditions & operations" below for details.

@@ -22,9 +22,7 @@ The following logic then applies:
 * If the first list is not empty,
     - Pick the event with the highest hard trigger `weight` (on ties, the first one in alphabetical storyline/event order), set it as *Current Event*, and move on to "Resolving an event".
 * Otherwise,
-    - Sum all the `weight` of matching events in the Soft list
-    - Randomly pick a number between 0 and the sum calculated above
-    - Find the associated event (weighted lottery), set it as *Current Event*, and move on to "Resolving an event"
+    - Pick the event with the highest soft trigger `weight` (on ties, the first one in alphabetical storyline/event order), set it as *Current Event*, and move on to "Resolving an event".
 * If both lists are empty, and `global.no_events_available` is falsy, set `global.no_events_available` to `true`, and regenerate the matching lists
 * If both lists are empty, and `global.no_events_available` is `true`, the engine throws an error "No Events available."
 

@@ -2,7 +2,6 @@
 import crypto from 'node:crypto';
 import {readPaths} from '../check/index.ts';
 import Storyline from '../frontend/storylines.ts';
-import {seededRandom} from '../play/index.ts';
 import type {StoryBundle} from '../types.ts';
 
 interface Node {
@@ -14,12 +13,10 @@ interface Node {
 }
 
 export interface ChartOptions {
-  seed: number;
   verbose?: boolean;
 }
 
 export interface ChartResult {
-  seed: number;
   stories: number;
   states: number;
   seconds: number;
@@ -84,7 +81,7 @@ function toDot(relations: Map<string, Map<string, Node>>): string {
   return `${graph}}`;
 }
 
-export function chart(story: StoryBundle, options: ChartOptions): ChartResult {
+export function chart(story: StoryBundle, options: ChartOptions = {}): ChartResult {
   const startDate = Date.now();
   let totalStories = 0;
   let lastPercentage = 0;
@@ -101,7 +98,6 @@ export function chart(story: StoryBundle, options: ChartOptions): ChartResult {
     },
     displayResources: () => {},
   });
-  storyline.random = seededRandom(options.seed);
   storyline.start();
 
   // Two states are the same for the rest of the story when they agree on the events already seen,
@@ -205,7 +201,6 @@ export function chart(story: StoryBundle, options: ChartOptions): ChartResult {
   walkTree(JSON.stringify(storyline.state), stateKey(), {lastInStoryline: {}, previousStoryline: null}, 0, 0, 100);
 
   return {
-    seed: options.seed,
     stories: totalStories,
     states: states.size,
     seconds: Math.round((Date.now() - startDate) / 1000),

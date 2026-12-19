@@ -42,7 +42,7 @@ const branching = story([
 
 describe('chart()', () => {
   it('should draw direct and indirect edges, entry, exit and final events', () => {
-    const {graph} = chart(branching, {seed: 1});
+    const {graph} = chart(branching);
     expect(graph).toContain('"a/start" -> "a/left"\n');
     expect(graph).toContain('"a/start" -> "a/after_detour" [style="dashed"]');
     expect(graph).toContain('"a/start" [style="filled,bold",color=black]');
@@ -51,7 +51,7 @@ describe('chart()', () => {
   });
 
   it('should list endings and unreached events', () => {
-    const result = chart(story([...branching.events, event('a', 'never', 'g.nope')]), {seed: 1});
+    const result = chart(story([...branching.events, event('a', 'never', 'g.nope')]));
     expect(result.endings).toEqual({'end/end': 2});
     expect(result.unreached).toEqual(['a/never']);
   });
@@ -63,7 +63,7 @@ describe('chart()', () => {
         event('a', 'next', 'g.x AND g.y', {Continue: ['g.done = true']}),
         event('end', 'end', 'g.done'),
       ]),
-      {seed: 1},
+      {},
     );
     expect(result.stories).toBe(1);
   });
@@ -75,7 +75,7 @@ describe('chart()', () => {
         event('a', 'next', 'g.started', {Continue: ['g.done = true']}),
         event('end', 'end', 'g.done'),
       ]),
-      {seed: 1},
+      {},
     );
     expect(result.stories).toBe(1);
   });
@@ -88,7 +88,7 @@ describe('chart()', () => {
         event('a', 'rich_ending', 'g.done AND r.gold > 5'),
         event('end', 'end', 'g.done'),
       ]),
-      {seed: 1},
+      {},
     );
     expect(result.endings).toEqual({'a/rich_ending': 1, 'end/end': 1});
   });

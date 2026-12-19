@@ -1234,45 +1234,19 @@ describe('Storylines', () => {
     });
   });
 
-  describe('doEventLottery()', () => {
+  describe('pickEvent()', () => {
     function generateEventWithWeight(weight) {
-      return {
-        triggers: {
-          soft: {
-            weight: weight,
-          },
-        },
-      };
+      return {triggers: {soft: {weight: weight}}};
     }
 
-    it('should do a lottery', () => {
-      var events = [generateEventWithWeight(1), generateEventWithWeight(1)];
-
-      stubStoryline.random = () => 0;
-      expect(stubStoryline.doEventLottery(events)).toBe(events[0]);
+    it('should pick the highest weight', () => {
+      var events = [generateEventWithWeight(1), generateEventWithWeight(10), generateEventWithWeight(2)];
+      expect(stubStoryline.pickEvent(events, 'soft')).toBe(events[1]);
     });
 
-    it('should work with only one event', () => {
-      var events = [generateEventWithWeight(1)];
-
-      stubStoryline.random = () => 0;
-      expect(stubStoryline.doEventLottery(events)).toBe(events[0]);
-    });
-
-    it('should do a lottery based on weights', () => {
-      var events = [generateEventWithWeight(1), generateEventWithWeight(10)];
-
-      stubStoryline.random = () => 0.5;
-      expect(stubStoryline.doEventLottery(events)).toBe(events[1]);
-
-      events = [generateEventWithWeight(1), generateEventWithWeight(10), generateEventWithWeight(1)];
-
-      stubStoryline.random = () => 0.5;
-      expect(stubStoryline.doEventLottery(events)).toBe(events[1]);
-      stubStoryline.random = () => 0;
-      expect(stubStoryline.doEventLottery(events)).toBe(events[0]);
-      stubStoryline.random = () => 0.99;
-      expect(stubStoryline.doEventLottery(events)).toBe(events[2]);
+    it('should pick the first event on ties', () => {
+      var events = [generateEventWithWeight(1), generateEventWithWeight(5), generateEventWithWeight(5)];
+      expect(stubStoryline.pickEvent(events, 'soft')).toBe(events[1]);
     });
   });
 

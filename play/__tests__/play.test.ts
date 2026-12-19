@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {parseCondition, parseOperation} from '../../backend/expressions.ts';
 import type {StoryBundle} from '../../types.ts';
-import {htmlToText, play, seededRandom} from '../index.ts';
+import {htmlToText, play} from '../index.ts';
 
 const story: StoryBundle = {
   version: 1,
@@ -42,24 +42,15 @@ describe('htmlToText()', () => {
   });
 });
 
-describe('seededRandom()', () => {
-  it('should be deterministic', () => {
-    const a = seededRandom(42);
-    const b = seededRandom(42);
-    expect([a(), a(), a()]).toEqual([b(), b(), b()]);
-    expect(a()).toBeLessThan(1);
-  });
-});
-
 describe('play()', () => {
   it('should follow choices and list the next ones', () => {
-    const result = play(story, {choices: [], seed: 1});
+    const result = play(story, {choices: []});
     expect(result.transcript).toContain('Available choices:\n  [0] OK');
     expect(result.ended).toBe(false);
   });
 
   it('should apply the chosen actions', () => {
-    const result = play(story, {choices: [0], seed: 1});
+    const result = play(story, {choices: [0]});
     expect(result.transcript).toContain('> [0] OK');
     expect(result.state.global.test).toBe(false);
     expect(result.transcript).toMatch(/## main\/end\n\nEnd\n\n\(end of the story\)$/);
@@ -67,7 +58,7 @@ describe('play()', () => {
   });
 
   it('should report invalid choices without losing the transcript', () => {
-    const result = play(story, {choices: [3], seed: 1});
+    const result = play(story, {choices: [3]});
     expect(result.error).toMatch(/Choice 3 doesn't exist here, valid choices are 0 to 0/);
     expect(result.transcript).toMatch(/^## main\/start/);
   });
