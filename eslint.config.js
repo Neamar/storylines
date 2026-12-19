@@ -23,7 +23,6 @@ export default tseslint.config(
       '@stylistic/semi': ['error', 'always'],
       '@stylistic/keyword-spacing': 'error',
       '@stylistic/space-before-function-paren': ['error', {anonymous: 'never', named: 'never', asyncArrow: 'always', catch: 'always'}],
-      '@stylistic/array-bracket-spacing': ['error', 'never'],
       '@stylistic/space-in-parens': ['error', 'never'],
       '@stylistic/key-spacing': 'error',
       '@stylistic/no-trailing-spaces': 'error',

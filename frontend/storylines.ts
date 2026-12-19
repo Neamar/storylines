@@ -210,6 +210,8 @@ export default class Storylines {
         return this.testAtomicCondition(condition);
       case 'propositional_condition':
         return this.testPropositionalCondition(condition);
+      case 'negated_condition':
+        return !this.testCondition(condition.condition);
       default:
         return assertNever(condition, 'Invalid condition type');
     }

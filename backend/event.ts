@@ -2,9 +2,8 @@ import fs from 'node:fs';
 import {marked} from 'marked';
 import type {Action, Operation, StoryConfig, StoryEvent, Trigger} from '../types.ts';
 import * as helpers from './helpers.ts';
-import type {ParseContext} from './helpers.ts';
-import {parseCondition} from './conditions.ts';
-import {parseOperation} from './operations.ts';
+import {parseCondition, parseOperation} from './expressions.ts';
+import type {ParseContext} from './expressions.ts';
 
 const TRIGGER_TYPES = ['hard', 'soft'] as const;
 
@@ -59,7 +58,7 @@ export function buildEvent(eventContent: string, storylineSlug: string, eventSlu
 
 
 function validateTrigger(trigger: RawObject): void {
-  helpers.validateKeyType(trigger, 'condition', ['string', 'object'], 'Triggers must include condition');
+  helpers.validateKeyType(trigger, 'condition', 'string', 'Triggers must include condition');
   helpers.validateKeyType(trigger, 'weight', 'number', null);
 }
 
@@ -83,7 +82,7 @@ function validateActions(actionsObject: RawObject): void {
     }
     helpers.validateKeyType({action}, 'action', 'object', null);
     helpers.validateKeyType(action, 'operations', 'array', null);
-    helpers.validateKeyType(action, 'condition', ['string', 'object'], null);
+    helpers.validateKeyType(action, 'condition', 'string', null);
   });
 }
 
@@ -125,7 +124,7 @@ function parseTrigger(triggerObject: RawObject, context: ParseContext): Trigger 
 
 
 function parseOperations(operations: unknown, context: ParseContext): Operation[] {
-  return ((operations || []) as string[]).map(o => parseOperation(o, context));
+  return ((operations || []) as unknown[]).map(o => parseOperation(o, context));
 }
 
 

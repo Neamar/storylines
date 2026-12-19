@@ -26,7 +26,12 @@ export interface PropositionalCondition {
   conditions: Condition[];
 }
 
-export type Condition = AtomicCondition | PropositionalCondition;
+export interface NegatedCondition {
+  _type: 'negated_condition';
+  condition: Condition;
+}
+
+export type Condition = AtomicCondition | PropositionalCondition | NegatedCondition;
 
 export interface Operation {
   lhs: StateAccess;

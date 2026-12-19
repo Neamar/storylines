@@ -1255,6 +1255,16 @@ describe('Storylines', () => {
     });
   });
 
+  describe('Negated conditions', () => {
+    it('should negate the inner condition', () => {
+      const isOne = {_type: 'atomic_condition', lhs: buildState(['global', 'x']), operator: '==', rhs: 1};
+      stubStoryline.state.global = {x: 1};
+      expect(stubStoryline.testCondition({_type: 'negated_condition', condition: isOne})).toBe(false);
+      stubStoryline.state.global = {};
+      expect(stubStoryline.testCondition({_type: 'negated_condition', condition: isOne})).toBe(true);
+    });
+  });
+
   describe('Regressions', () => {
     it('should assign null', () => {
       stubStoryline.applyOperation({lhs: buildState(['global', 'foo']), operator: '=', rhs: null});

@@ -242,7 +242,7 @@ Bonjour !
           }
         };
 
-        expect(() => event.validateEvent(e)).toThrow(/condition should be of type 'string,object', not 'boolean'/i);
+        expect(() => event.validateEvent(e)).toThrow(/condition should be of type 'string', not 'boolean'/i);
       });
     });
   });
@@ -292,12 +292,7 @@ Bonjour !
         var e = getBasicEvent();
         e.triggers = {
           hard: {
-            condition: {
-              'AND': [
-                'global.something == true',
-                'sl.foo >= 150'
-              ]
-            },
+            condition: 'global.something == true AND sl.foo >= 150',
             weight: 1,
           }
         };
@@ -358,12 +353,7 @@ Bonjour !
         var e = getBasicEvent();
         e.triggers = {
           soft: {
-            condition: {
-              AND: [
-                'sl.something == true',
-                'r.foo >= 150'
-              ],
-            },
+            condition: 'sl.something == true AND r.foo >= 150',
             weight: 1,
           }
         };
@@ -554,7 +544,7 @@ Bonjour !
         var e = getBasicEvent();
         e.actions = {OK: {operations: ['g.foo == 1']}};
 
-        expect(() => event.parseEvent(e)).toThrow(/Invalid operator: ==/);
+        expect(() => event.parseEvent(e)).toThrow(/Use '=' to assign/);
       });
 
       it('should refuse operations on constants', () => {
