@@ -16,10 +16,10 @@
     - Example: "Nuclear fuel: 250 units"
 * **State**, a JSON mapping (where keys are strings and values can be strings, integers, float, arrays or JSON) completely describing a *Character*  in a *Story* (and therefore, in the corrseponding *Storylines*). A *State* always contains at least three keys: `global` for global variables useful to the *Story*, `resources` with the resource defined by the *Story*, and `storylines` with all data relative to past *Storylines*.
     - Example: `{"global": {}, "resources": {"Nuclear fuel": 250}, storylines: {}}`
-* **Conditions**: either a boolean expression or a list of conditions to be joined by a boolean operator. The conditions are applied on a *State* and can reference *State* elements or constant values. *Conditions* can be expressed in JSON or YML.
-    - Example: `"Nuclear fuel" > 500`, `{"AND": [g.test >= 1, {"OR": [g.test1 == true, r.fuel > 500]}]}`
-* **Operations**: an array of operations updating a given *State* by applying various transformations to it. *Operations* can be expressed in JSON or YML.
-    - Example: `"Nuclear fuel" = 650`
+* **Condition**: a boolean expression tested against the *State*, referencing *State* elements or constant values.
+    - Example: `r.fuel > 500`, `g.test >= 1 AND (g.test1 OR r.fuel > 500)`
+* **Operations**: an array of operations updating a given *State* by applying various transformations to it.
+    - Example: `r.fuel = 650`
 * **Story bundle**: a single JSON file containing the whole story. This file isn't intended to be read by humans, it is instead generated automatically from the various *Story* components.
 
 ## Components
@@ -98,11 +98,13 @@ When a new *Reader* starts the story, his *Character*'s *State* is initialised t
 ## Compilation
 Any valid *Story* can be compiled into a *Story bundle*.
 
-To do so, run `npm run compile path/to/story/`.
+To do so, run `npx storylines compile path/to/story/ [output.json]`.
 
 If there is any error, the script will fail and explain why the story can't be compiled.
 
-Otherwise, a JSON object fully describing the story will be returned in stdout.
+Otherwise, a JSON object fully describing the story will be written to `output.json`, or to stdout.
+
+While writing, `npx storylines local path/to/story/` serves the story on http://localhost:3000/ and recompiles it whenever a file changes.
 
 ## Storylines and Events
 ### Storylines
@@ -116,6 +118,8 @@ In a *Storyline* folder (`/storylines/{storyline-slug}/`), the *Story writer* wi
 
 The event file name **must** be a proper slug (no special characters, must start with an alpha character, all lower cased, spaces replaced by the `_` symbol). Extension for event file is `.md`.
 
+Files whose name is not a slug (for instance `README.md` or `_notes.md`) are ignored by the compiler: use them for notes about a storyline.
+
 An event file looks like this:
 
 ```yaml
@@ -123,24 +127,21 @@ An event file looks like this:
 triggers:
     hard:
         weight: 1
-        conditions: [[CONDITION]]
+        condition: [[CONDITION]]
     soft:
         weight: 1
-        conditions:
-            OR:
-                - [[CONDITION_1]]
-                - [[CONDITION_2]]
+        condition: [[CONDITION]]
 on_display:
     - [[OPERATION]]
 actions:
     "Action name 1":
-        conditions:
-            - [[CONDITION]]
+        condition: [[CONDITION]]
         operations:
             - [[OPERATION]]
     "Action name 2":
         operations:
             - [[OPERATION]]
+    "Action name 3":
 repeatable: false
 ---
 
@@ -150,79 +151,80 @@ Potentially multi-line, markdown description of your event
 At least one of `triggers.hard` or `triggers.soft` must be set.
 
 Here are the possible keys:
-* `triggers`, an object which **must** contain at least one `soft` of `hard` subkey, or can contain both.
-    - `hard`, an object. The only available key within this object is:
-        + `conditions`, an array of conditions. If multiple conditions are present, they are **AND**ed together. See "Conditions & operations" below for details.
-        + `weight`, an integer, defaults to 1. If more than one event have a matching hard trigger during event selection, the event with the higher `weight` will be displayed to the user.
+* `triggers`, an object which **must** contain at least one `soft` or `hard` subkey, or can contain both.
+    - `hard`, an object. Available keys are:
+        + `condition`, a condition. See "Conditions & operations" below for details.
+        + `weight`, an integer, defaults to 1. If more than one event have a matching hard trigger during event selection, the event with the highest `weight` will be displayed to the user (on ties, the first one in alphabetical storyline/event order).
     - `soft`, an object. Available keys are:
-        + `conditions`, a list of conditions. If multiple conditions are present, they are **AND**ed together. See "Conditions & operations" below for details.
+        + `condition`, a condition. See "Conditions & operations" below for details.
         + `weight`, an integer, defaults to 1. Any value higher than 1 will mean this event has more probability to appear to the user (10 means this event counts for 10 in the lottery)
-* `on_display`, a list of operations that will be applied when this action is displayed to the *Reader*. See "Conditions & operations" below for details.
+* `on_display`, a list of operations that will be applied when this event is displayed to the *Reader*. See "Conditions & operations" below for details.
 * `actions`, an object of available actions for the *Reader*. The only time when this object can be empty is for end events, to finish the story. Each action key is the name that will be displayed. Within this key:
-    - `conditions`, an optional list of conditions that have to be met for this action to be visible to the *Reader*. If multiple conditions are present, they are **AND**ed together. See "Conditions & operations" below for details.
+    - `condition`, an optional condition that has to be met for this action to be visible to the *Reader*. See "Conditions & operations" below for details.
     - `operations`, an optional list of operations that will be applied if this action is chosen. See "Conditions & operations" below for details.
-* `repeatable`, a boolean, defaults to `false`. A non-repeatable event is guaranteed to only be displayed once to the user.
+    - An action can also be left empty (`"Continue":` with nothing after it): choosing it changes nothing, and the next event is picked.
+* `repeatable`, a boolean, defaults to `false`. A non-repeatable event is guaranteed to only be displayed once to the user. Beware of repeatable events with a hard trigger: if their condition stays true, they will be displayed forever.
 
 The markdown text will be parsed with [marked](https://www.npmjs.com/package/marked). Some text improvements might be done automatically (`--` to `–`, '...' to '…', etc.)
 Depending on the selected locale, some automatic improvements can also be made to your text.
 
 ## Conditions & operations
-### Conditions
-*Conditions* are a way to express a conditional test on the current `State`. They are of two types: "atomic" or "propositional".
+Both are short expressions referencing the *State* and constant values.
 
-An *Atomic Condition* is formed of three components in this order: `lhs` (left hand side), `operator`, `rhs` (right hand side).
-A *Propositional Condition* is a list of *Conditions* (*atomic* or *propositional*) to be joined by a boolean operator, either 'AND' or 'OR'. They are evaluated recursively, and will resolve to the only element if the list of *conditions* contains only one, no matter the operator.
+### Values
+* **State access**: a dotted path into the *State*, such as `global.alarm_level` or `storylines.alien_onboard.started`.
+    - The first level must be `global`, `resources` or `storylines`. Shorthands: `g` for `global`, `r` for `resources`, `s` for `storylines`, and `sl` for the current storyline (`sl.started` in the `alien_onboard` storyline is `storylines.alien_onboard.started`). Anything else is a compilation error.
+    - The other levels are slugs (lowercase letters, digits and `_`, starting with a letter) or numeric indexes (`g.officers.0`).
+* **Strings**, between single or double quotes: `"First Lieutenant"`, `'Il a dit "non"'`. There are no escape sequences: a string can't contain its own delimiter.
+* **Numbers**: `3`, `-2.5`.
+* **Booleans**: `true` or `false` (`True`, `TRUE`, ... are accepted too).
+* **Null**: `null` (or `none`).
+* **Lists**: `["a", "b", g.something]`.
+
+### Conditions
+A *Condition* is an expression which is true or false:
+
+```yaml
+condition: sl.has_church AND (r.gold > 100 OR NOT "Olrik" IN g.officers)
+```
+
+* A comparison is `value operator value`, with one of the following operators:
+    - `==`, equal. Using a single `=` throws an error when compiling the *Story*.
+    - `!=`, different.
+    - `>`, `<`, `>=`, `<=`.
+    - `IN`, contains: for lists, tests if the left value is an item of the right list; for objects, tests if the left value is a key of the right object.
+    - `NOT IN`, the opposite of `IN`.
+* A state access on its own means "is `true`": `sl.has_church` is `sl.has_church == true`.
+* Comparisons can be combined with `NOT`, `AND` and `OR` (uppercase), and grouped with parentheses. `NOT` binds tighter than `AND`, which binds tighter than `OR`: `a OR b AND NOT c` is `a OR (b AND (NOT c))`.
+
+Accessing a missing value in a condition is not an error, but a missing value is not equal to anything, not even `null`. So `NOT sl.has_church` is true until `sl.has_church = true` is applied, but `sl.has_church == null` is false.
+
+Comparisons are strict: `1 == "1"` is false.
 
 > Example *Conditions*:
 >
-> * `storylines.alien_onboard.started == true`
-> * `storylines.alien_onboard.has_destroyed_starship == false`
-> * `sl.has_destroyed_starship == false`
+> * `storylines.alien_onboard.started`
+> * `NOT sl.has_destroyed_starship`
 > * `resources.crew >= 150`
-> * `g.alarm_level <= 2`
-> * `"First Lieutenant" in global.officers`
+> * `g.alarm_level <= 2 AND r.fuel > 500`
+> * `"First Lieutenant" IN global.officers`
 
-Yaml Example:
+#### YAML gotcha
+The YAML parser reads the line before the compiler does. If a condition starts with a quote, `[` or `{`, or contains `: ` or ` #`, YAML will misread it. Quote the whole condition, doubling single quotes inside:
+
 ```yaml
----
-condition:
-    AND:
-        - g.test >= 1
-        # The following will resolve to simply 'r.fuel > 500' because there is only 1 condition to be ORed
-        - OR:
-            - r.fuel > 500
----
+condition: '"Olrik" IN g.officers'
 ```
 
-#### `lhs`, `rhs` in *Conditions*
-Both `lhs` and `rhs` must be either a constant value (strings must be enclosed in quotes) or a dotted value from `State`:
+or use a folded block:
 
-* Any value mapping to an existing state item will be replaced with its value
-* Any missing value in the dotted chain after the first `.` will interrupt the parsing and return null (`storylines.nonexisting.something` will return `null`, so will `storylines.nonexisting`).
-* First-level values can use a single-letter notation, mapping to the name of the extended key. Valid values are `g` for `global`, `r` for `resources` and `s` for `storylines`. Those shorthand values will be replaced at compile time.
-* First-level values can use the shorthand `sl` to access the current storyline (will be replaced by `storylines.{slug}` at compile time)
-* Accessing a non-existing first-level component (anything different from `global`, `resources`, `storylines`, `g`, `r`, `s` or `sl`) will throw an error when compiling the *Story*
-
-#### `operator` in *Conditions*
-`operator` must be one of the following value:
-
-* `==`, the equal operator. Using a single `=` sign will throw an error when compiling the `Story`.
-* `>`, greater than
-* `<`, less than
-* `>=`, greater than or equal to
-* `<=`, less than or equal to
-* `!=`, different
-* `||=`, "if empty" operator
-* `IN`, contains.
-    - For objects, will test if the `lhs` key exists within `rhs`
-    - For arrays, will test if `lhs` is included in `rhs`
-* `NOT IN`, does not contain. Returns the opposite of `IN`.
-
+```yaml
+condition: >-
+    "Olrik" IN g.officers
+```
 
 ### Operations
-*Operations* are a way to change the current `State`.
-
-An *Operation* is formed of three components in this order: `lhs`, `operator`, `rhs`.
+An *Operation* changes the *State*. It is formed of three components in this order: `lhs`, `operator`, `rhs`.
 
 > Example *Operations*:
 >
@@ -231,41 +233,22 @@ An *Operation* is formed of three components in this order: `lhs`, `operator`, `
 > * `global.alarm_level += 1`
 > * `"First Lieutenant" APPEND TO global.officers`
 
-#### `lhs` in *Operations*
-`lhs` must be a dotted value from `State`.
+`lhs` must be a state access (except for `APPEND TO` and `REMOVE FROM`, see below), `rhs` can be any value.
 
-* Accessing a value in a non-existing path (e.g. `storylines.nonexisting.something`) will throw a Runtime error.
-* Accessing a non-existing variable (`storylines.existing.nonexisting`) will create this value and assign it for the first time. The `=` operator is the only valid one in this situation, otherwise a Runtime exception is thrown.
-* First-level values can use a single-letter notation, mapping to the name of the extended key. Valid values are `g` for `global`, `r` for `resources` and `s` for `storylines`.
-* First-level values can use the shorthand `sl` to access the current storyline (will be replaced by `storylines.{slug}` at compile time)
-* Accessing a non-existing first level component (anything different than `global`, `resources`, `storylines`, `g`, `r`, `s` or `sl`) will throw an error when compiling the *Story*
+* Accessing a value in a non-existing path (e.g. `storylines.nonexisting.something`) throws a runtime error.
+* Accessing a non-existing variable (`storylines.existing.nonexisting`) creates it. Only `=` and `||=` are valid in this situation, other operators throw a runtime error.
 
+`operator` must be one of the following values:
 
-#### `rhs` in *Operations*
-`rhs` must be either a constant value (strings must be enclosed in quotes) or a dotted value from `State`:
-
-* Any value mapping to an existing state item will be replaced with its value
-* Any missing value in the dotted chain after the first `.` will interrupt the parsing and return null (`storylines.nonexisting.something` will return `null`, so will `storylines.nonexisting`).
-* First-level values can use a single-letter notation, mapping to the name of the extended key. Valid values are `g` for `global`, `r` for `resources` and `s` for `storylines`.
-* First-level values can use the shorthand `sl` to access the current storyline (will be replaced by `storylines.{slug}` at compile time)
-* Accessing a non-existing first -level component (anything different from `global`, `resources`, `storylines`, `g`, `r`, `s` or `sl`) will throw an error when compiling the *Story*
-
-#### `operator` in *Operations*
-`operator` must be one of the following value:
-
-* `=`, direct assignment, set `lhs` to `rhs`. Can be used to initialize a dotted path in the *State*.
-* `+=`, add `rhs` to `lhs`
-    - If `lhs` is a scalar, use mathematical addition
-    - If `lhs` is a string, use concatenation
-    - If `lhs` is anything else, will throw a Runtime exception
-* `-=`, subtract `rhs` to `lhs`
-    - If `lhs` is a scalar, use mathematical addition
-    - If `lhs` is anything else, will throw a Runtime exception
-* `*=`, multiply `lhs` by `rhs`. Only valid for scalars, will throw a Runtime exception otherwise.
-* `/=`, divide `lhs` by `rhs`. Only valid for scalars, will throw a Runtime exception otherwise.
-* `%=`, give the rest of `lhs` in the euclidean division by `rhs` (`lhs` = `lhs` modulo `rhs`). Only valid for scalars, will throw a Runtime exception otherwise.
-* `APPEND TO`, append `rhs` to the `lhs` list. `lhs` must be an array, will throw a Runtime exception otherwise
-* `REMOVE FROM`, remove `rhs` from `lhs` if present in the list. Only remove once, do nothing if `rhs` is not in `lhs`. `lhs` must be an array, will throw a Runtime exception otherwise
+* `=`, set `lhs` to `rhs`. Using `==` throws an error when compiling the *Story*.
+* `+=`, add `rhs` to `lhs` (numbers), or concatenate (strings).
+* `-=`, subtract `rhs` from `lhs`.
+* `*=`, multiply `lhs` by `rhs`.
+* `/=`, divide `lhs` by `rhs`.
+* `%=`, set `lhs` to `lhs` modulo `rhs`.
+* `||=`, set `lhs` to `rhs` only if `lhs` is missing or falsy.
+* `value APPEND TO list`, append `value` to the `list` state access. `list` must be a list, otherwise a runtime error is thrown.
+* `value REMOVE FROM list`, remove `value` from the `list` state access, once, if present. `list` must be a list, otherwise a runtime error is thrown.
 
 ## Story bundle
 A *Story bundle* is generated automatically from the story config and storylines.
@@ -275,6 +258,10 @@ It is one big JSON containing all the data properly formatted.
 All the keys from the *Story Config* are first-level keys in the *Story bundle* (`version`, `story_title`, ...). The config FrontMatter content is stored under `story_description`.
 
 In addition, a key named `events` holds an array of all the storylines. Similarly to the config, every event YML file is converted to JSON (with shorthand modifiers replaced), with an additional `storyline` key containing the current storyline slug, and `event` key containing the current event slug. The event FrontMatter content is stored under `description`.
-Conditions and operations are parsed and stored in a structure containing `lhs`, `operator` and `rhs`. Items accessing the state are stored as an object: `{_type: 'state', data:['global', 'something']}`.
+Conditions and operations are parsed into the structures described in [`types.ts`](../types.ts):
+
+* an operation is `{lhs, operator, rhs}`, where `lhs` is always the state element being changed (for `APPEND TO` and `REMOVE FROM`, the list);
+* a condition is either `{_type: 'atomic_condition', lhs, operator, rhs}`, `{_type: 'propositional_condition', boolean_operator: 'AND'|'OR', conditions: [...]}` or `{_type: 'negated_condition', condition}`;
+* items accessing the state are stored as an object: `{_type: 'state', data:['global', 'something']}`.
 
 Finally, a key named `default_state` contains the default state documented above for the current story.
