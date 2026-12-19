@@ -24,7 +24,7 @@ function displayPath(path: string, event: StoryEvent): string {
   return path.startsWith(current) ? `sl.${path.slice(current.length)}` : path;
 }
 
-function stateAccesses(value: Value): StateAccess[] {
+export function stateAccesses(value: Value): StateAccess[] {
   if (Array.isArray(value)) {
     return value.flatMap(stateAccesses);
   }
@@ -34,7 +34,7 @@ function stateAccesses(value: Value): StateAccess[] {
   return [];
 }
 
-function conditionReads(condition: Condition): StateAccess[] {
+export function conditionReads(condition: Condition): StateAccess[] {
   switch (condition._type) {
     case 'atomic_condition':
       return [...stateAccesses(condition.lhs), ...stateAccesses(condition.rhs)];
@@ -49,7 +49,7 @@ function eventSlug(event: StoryEvent): string {
   return `${event.storyline}/${event.event}`;
 }
 
-function eventConditions(event: StoryEvent): Condition[] {
+export function eventConditions(event: StoryEvent): Condition[] {
   return [
     event.triggers.hard?.condition,
     event.triggers.soft?.condition,
@@ -57,13 +57,30 @@ function eventConditions(event: StoryEvent): Condition[] {
   ].filter((c): c is Condition => c !== undefined);
 }
 
-function eventOperations(event: StoryEvent): Operation[] {
+export function eventOperations(event: StoryEvent): Operation[] {
   return [...event.on_display, ...Object.values(event.actions || {}).flatMap((a) => a.operations)];
 }
 
 // A read of `a.b` is satisfied by a write to `a`, `a.b` or `a.b.c`
 function related(a: string, b: string): boolean {
   return a === b || a.startsWith(`${b}.`) || b.startsWith(`${a}.`);
+}
+
+/**
+ * Every state path whose value can change what happens: read by a condition, or used to compute another value
+ */
+export function readPaths(story: StoryBundle): StateAccess[] {
+  const paths = new Map<string, StateAccess>();
+  for (const event of story.events) {
+    const accesses = [
+      ...eventConditions(event).flatMap(conditionReads),
+      ...eventOperations(event).flatMap((o) => stateAccesses(o.rhs)),
+    ];
+    for (const access of accesses) {
+      paths.set(pathOf(access), access);
+    }
+  }
+  return [...paths.keys()].sort().map((p) => paths.get(p)!);
 }
 
 export function checkStory(story: StoryBundle): Issue[] {
