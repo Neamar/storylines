@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {Command} from 'commander';
 import express from 'express';
 import {compileStory, compileStoryToFile} from '../backend/compile.ts';
-import chart from '../chart/index.ts';
+import {chart} from '../chart/index.ts';
 import {checkStory, listEndings} from '../check/index.ts';
 import {play} from '../play/index.ts';
 import type {StoryBundle} from '../types.ts';
@@ -75,12 +75,34 @@ program
   .action((story: string, output?: string) => compileStoryToFile(story, output));
 
 program
-  .command('chart <story> [raw] [dot]')
-  .description('chart all possible options and write to raw and dot (graphviz) files')
+  .command('chart <story> [summary] [dot]')
+  .description(
+    'play every choice; print the endings reached and the events never reached, write them to summary (JSON) and the graph to dot (graphviz)',
+  )
+  .option('-s, --seed <seed>', 'seed for the random choice of soft events (printed when not given)')
   .option('-v, --verbose', 'Verbose output')
-  .action((story: string, raw: string | undefined, dot: string | undefined, options: {verbose?: boolean}) =>
-    chart(story, raw, dot, options.verbose),
-  );
+  .action((story: string, summary: string | undefined, dot: string | undefined, options: {seed?: string; verbose?: boolean}) => {
+    // A story folder, or an already compiled story
+    const bundle = fs.statSync(story).isDirectory() ? compileStory(story) : JSON.parse(fs.readFileSync(story, 'utf8'));
+    const seed = options.seed === undefined ? Math.floor(Math.random() * 1e6) : Number(options.seed);
+    console.log(`Seed: ${seed}`);
+    const {graph, ...result} = chart(bundle, {seed, verbose: options.verbose});
+    if (dot) {
+      fs.writeFileSync(dot, graph);
+    } else {
+      console.log(graph);
+    }
+    if (summary) {
+      fs.writeFileSync(summary, JSON.stringify(result, null, 2));
+    }
+    console.log('\nEndings reached:');
+    for (const [ending, count] of Object.entries(result.endings)) {
+      console.log(`  ${ending}: ${count} stories`);
+    }
+    console.log(`\nEvents never reached (${result.unreached.length}):${result.unreached.map((e) => `\n  ${e}`).join('')}`);
+    console.log('Soft events are picked at random: try other seeds before concluding an event is unreachable.');
+    console.log(`\n${result.stories} stories, ${result.states} distinct states, in ${result.seconds}s`);
+  });
 
 program
   .command('build <story> <folder>')
