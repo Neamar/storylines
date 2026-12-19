@@ -81,28 +81,39 @@ program
   )
   .option('-s, --seed <seed>', 'seed for the random choice of soft events (printed when not given)')
   .option('-v, --verbose', 'Verbose output')
-  .action((story: string, summary: string | undefined, dot: string | undefined, options: {seed?: string; verbose?: boolean}) => {
-    // A story folder, or an already compiled story
-    const bundle = fs.statSync(story).isDirectory() ? compileStory(story) : JSON.parse(fs.readFileSync(story, 'utf8'));
-    const seed = options.seed === undefined ? Math.floor(Math.random() * 1e6) : Number(options.seed);
-    console.log(`Seed: ${seed}`);
-    const {graph, ...result} = chart(bundle, {seed, verbose: options.verbose});
-    if (dot) {
-      fs.writeFileSync(dot, graph);
-    } else {
-      console.log(graph);
-    }
-    if (summary) {
-      fs.writeFileSync(summary, JSON.stringify(result, null, 2));
-    }
-    console.log('\nEndings reached:');
-    for (const [ending, count] of Object.entries(result.endings)) {
-      console.log(`  ${ending}: ${count} stories`);
-    }
-    console.log(`\nEvents never reached (${result.unreached.length}):${result.unreached.map((e) => `\n  ${e}`).join('')}`);
-    console.log('Soft events are picked at random: try other seeds before concluding an event is unreachable.');
-    console.log(`\n${result.stories} stories, ${result.states} distinct states, in ${result.seconds}s`);
-  });
+  .action(
+    (
+      story: string,
+      summary: string | undefined,
+      dot: string | undefined,
+      options: {seed?: string; verbose?: boolean},
+    ) => {
+      // A story folder, or an already compiled story
+      const bundle = fs.statSync(story).isDirectory()
+        ? compileStory(story)
+        : JSON.parse(fs.readFileSync(story, 'utf8'));
+      const seed = options.seed === undefined ? Math.floor(Math.random() * 1e6) : Number(options.seed);
+      console.log(`Seed: ${seed}`);
+      const {graph, ...result} = chart(bundle, {seed, verbose: options.verbose});
+      if (dot) {
+        fs.writeFileSync(dot, graph);
+      } else {
+        console.log(graph);
+      }
+      if (summary) {
+        fs.writeFileSync(summary, JSON.stringify(result, null, 2));
+      }
+      console.log('\nEndings reached:');
+      for (const [ending, count] of Object.entries(result.endings)) {
+        console.log(`  ${ending}: ${count} stories`);
+      }
+      console.log(
+        `\nEvents never reached (${result.unreached.length}):${result.unreached.map((e) => `\n  ${e}`).join('')}`,
+      );
+      console.log('Soft events are picked at random: try other seeds before concluding an event is unreachable.');
+      console.log(`\n${result.stories} stories, ${result.states} distinct states, in ${result.seconds}s`);
+    },
+  );
 
 program
   .command('build <story> <folder>')

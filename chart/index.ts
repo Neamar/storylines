@@ -1,8 +1,9 @@
 // Explore every choice of a story, and draw how events follow each other within each storyline.
 import crypto from 'node:crypto';
+import {readPaths} from '../check/index.ts';
 import Storyline from '../frontend/storylines.ts';
 import {seededRandom} from '../play/index.ts';
-import type {State, StoryBundle} from '../types.ts';
+import type {StoryBundle} from '../types.ts';
 
 interface Node {
   isEntryPoint: boolean;
@@ -33,8 +34,20 @@ interface PathContext {
   previousStoryline: string | null;
 }
 
-function serializeState(state: State): string {
-  return JSON.stringify(state);
+// Like JSON.stringify, but with keys sorted, so the same state always gives the same string,
+// whatever order its values were set in
+export function serializeState(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(serializeState).join(',')}]`;
+  }
+  const object = value as Record<string, unknown>;
+  const keys = Object.keys(object)
+    .filter((k) => object[k] !== undefined)
+    .sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${serializeState(object[k])}`).join(',')}}`;
 }
 
 function toDot(relations: Map<string, Map<string, Node>>): string {
@@ -91,6 +104,15 @@ export function chart(story: StoryBundle, options: ChartOptions): ChartResult {
   storyline.random = seededRandom(options.seed);
   storyline.start();
 
+  // Two states are the same for the rest of the story when they agree on the events already seen,
+  // and on every value a condition can read: values never read (often resources) can't change what happens next
+  const relevantPaths = readPaths(story);
+  function stateKey(): string {
+    const values = relevantPaths.map((p) => storyline.resolveValue(p));
+    const viewed = Object.keys(storyline.state.viewed_events || {}).sort();
+    return serializeState([viewed, values]);
+  }
+
   function node(storylineSlug: string, event: string): Node {
     let nodes = relations.get(storylineSlug);
     if (!nodes) {
@@ -133,7 +155,15 @@ export function chart(story: StoryBundle, options: ChartOptions): ChartResult {
     }
   }
 
-  function walkTree(serializedState: string, parentContext: PathContext, depth: number, left: number, right: number) {
+  // savedState restores the full state to explore each action, stateKey tells if it was explored already
+  function walkTree(
+    savedState: string,
+    key: string,
+    parentContext: PathContext,
+    depth: number,
+    left: number,
+    right: number,
+  ) {
     const actionsAtThisPoint = currentActions;
     const currentEvent = storyline.currentEvent!;
     const slug = storyline.getEventSlug(currentEvent);
@@ -145,7 +175,7 @@ export function chart(story: StoryBundle, options: ChartOptions): ChartResult {
       return;
     }
 
-    const stateHash = crypto.createHash('md5').update(serializedState).digest('hex');
+    const stateHash = crypto.createHash('md5').update(key).digest('hex');
     if (states.has(stateHash)) {
       // Already explored from this state
       return;
@@ -153,7 +183,7 @@ export function chart(story: StoryBundle, options: ChartOptions): ChartResult {
     states.add(stateHash);
 
     actionsAtThisPoint.forEach((action, index) => {
-      storyline.state = JSON.parse(serializedState);
+      storyline.state = JSON.parse(savedState);
       storyline.currentEvent = currentEvent;
 
       const progress = left + ((right - left) / actionsAtThisPoint.length) * index;
@@ -168,11 +198,11 @@ export function chart(story: StoryBundle, options: ChartOptions): ChartResult {
 
       // Synchronously moves to the next event
       storyline.respondToEvent(action);
-      walkTree(serializeState(storyline.state), context, depth + 1, progress, nextProgress);
+      walkTree(JSON.stringify(storyline.state), stateKey(), context, depth + 1, progress, nextProgress);
     });
   }
 
-  walkTree(serializeState(storyline.state), {lastInStoryline: {}, previousStoryline: null}, 0, 0, 100);
+  walkTree(JSON.stringify(storyline.state), stateKey(), {lastInStoryline: {}, previousStoryline: null}, 0, 0, 100);
 
   return {
     seed: options.seed,
