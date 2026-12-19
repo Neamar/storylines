@@ -15,6 +15,24 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const packageRoot = path.resolve(here, '..', path.basename(path.resolve(here, '..')) === 'dist' ? '..' : '.');
 const version = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).version;
 
+// The files making up the player page, from frontend/ and dist/frontend/
+function playerFiles(): string[] {
+  const statics = ['index.html', 'storyline.css', 'debug.js'].map((f) => path.join(packageRoot, 'frontend', f));
+  const compiled = path.join(packageRoot, 'dist', 'frontend');
+  const scripts = fs.readdirSync(compiled).filter((f) => f.endsWith('.js')).map((f) => path.join(compiled, f));
+  return [...statics, ...scripts];
+}
+
+function buildSite(storyPath: string, outDir: string): void {
+  const bundle = compileStory(storyPath);
+  fs.mkdirSync(outDir, {recursive: true});
+  for (const file of playerFiles()) {
+    fs.copyFileSync(file, path.join(outDir, path.basename(file)));
+  }
+  fs.writeFileSync(path.join(outDir, 'story.json'), JSON.stringify(bundle));
+  console.log(`Playable story written to ${outDir}/ (${bundle.events.length} events)`);
+}
+
 function runLocal(storyPath: string, port: number): void {
   let story: StoryBundle | Record<string, never> = {};
 
@@ -60,6 +78,11 @@ program
   .action((story: string, raw: string | undefined, dot: string | undefined, options: {verbose?: boolean}) =>
     chart(story, raw, dot, options.verbose),
   );
+
+program
+  .command('build <story> <folder>')
+  .description('write a playable static website for the story into folder, e.g. for GitHub Pages')
+  .action((story: string, folder: string) => buildSite(story, folder));
 
 program
   .command('check <story>')
