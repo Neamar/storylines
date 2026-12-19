@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import {marked} from 'marked';
+import {TEMPLATE_REGEX} from '../frontend/storylines.ts';
 import type {Action, Operation, StoryConfig, StoryEvent, Trigger} from '../types.ts';
 import type {ParseContext} from './expressions.ts';
-import {parseCondition, parseOperation} from './expressions.ts';
+import {parseCondition, parseOperation, parseStateAccess} from './expressions.ts';
 import * as helpers from './helpers.ts';
 
 const TRIGGER_TYPES = ['hard', 'soft'] as const;
@@ -130,6 +131,16 @@ function parseOperations(operations: unknown, context: ParseContext): Operation[
   return ((operations || []) as unknown[]).map((o) => parseOperation(o, context));
 }
 
+function parseTemplates(description: string, context: ParseContext): string {
+  return description.replace(TEMPLATE_REGEX, (template, path: string) => {
+    try {
+      return `{{${parseStateAccess(path, context).data.join('.')}}}`;
+    } catch (e) {
+      throw new Error(`Invalid template '${template}': ${(e as Error).message}`, {cause: e});
+    }
+  });
+}
+
 function parseAction(actionObject: RawObject | null, context: ParseContext): Action {
   // actionObject can be null: action has no effect, but this will let the engine choose a new event with a soft condition
   const action: Action = {...actionObject, operations: parseOperations(actionObject?.operations, context)};
@@ -157,6 +168,7 @@ export function parseEvent(eventObject: RawEvent): StoryEvent {
 
   const event = {
     ...eventObject,
+    description: parseTemplates(eventObject.description as string, context),
     on_display: parseOperations(eventObject.on_display, context),
   } as unknown as StoryEvent;
   if (rawTriggers) {

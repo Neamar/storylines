@@ -51,7 +51,7 @@ const TOKEN_REGEX = new RegExp(
   'y',
 );
 
-function parseStateAccess(word: string, context: ParseContext): StateAccess {
+export function parseStateAccess(word: string, context: ParseContext): StateAccess {
   const segments = word.split('.');
   const first = segments.shift()!;
   if (segments.length === 0 || !segments.every((s) => SEGMENT_REGEX.test(s))) {

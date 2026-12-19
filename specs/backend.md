@@ -168,6 +168,8 @@ Here are the possible keys:
 The markdown text will be parsed with [marked](https://www.npmjs.com/package/marked). Some text improvements might be done automatically (`--` to `–`, '...' to '…', etc.)
 Depending on the selected locale, some automatic improvements can also be made to your text.
 
+To display a value from the *State*, write a state access between double braces: `You have {{ r.gold }} gold, captain {{ sl.captain_name }}.` Only state accesses are allowed, not expressions or conditions. In the bundle, each template is stored with its full path (`{{resources.gold}}`, `{{storylines.my_storyline.captain_name}}`).
+
 ## Conditions & operations
 Both are short expressions referencing the *State* and constant values.
 

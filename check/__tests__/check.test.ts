@@ -65,6 +65,12 @@ describe('checkStory()', () => {
     ]);
   });
 
+  it('should report templates reading variables never set', () => {
+    const a = event('a', {});
+    a.description = '<p>{{storylines.main.nmae}}</p>';
+    expect(messages(story(base, a))).toEqual(['error main/a: sl.nmae is read but never set anywhere (typo?)']);
+  });
+
   it('should consider a write to a parent or child path as setting the variable', () => {
     expect(
       messages(
