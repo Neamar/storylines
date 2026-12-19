@@ -19,7 +19,10 @@ const version = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'
 function playerFiles(): string[] {
   const statics = ['index.html', 'storyline.css', 'debug.js'].map((f) => path.join(packageRoot, 'frontend', f));
   const compiled = path.join(packageRoot, 'dist', 'frontend');
-  const scripts = fs.readdirSync(compiled).filter((f) => f.endsWith('.js')).map((f) => path.join(compiled, f));
+  const scripts = fs
+    .readdirSync(compiled)
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => path.join(compiled, f));
   return [...statics, ...scripts];
 }
 
