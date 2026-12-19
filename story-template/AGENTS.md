@@ -49,6 +49,7 @@ The scouts come back at dusk. One of them is missing.
 - **An event without actions ends the story.**
 - When nothing matches at all, the engine sets `g.no_events_available` and tries again: the final event is usually `storylines/end/end.md` with `condition: g.no_events_available`.
 - The text is Markdown. `--` becomes –, `...` becomes …, and for French (`fr_FR`) non-breaking spaces are added before `!?:;»` and after `«`: write plain spaces, never `&nbsp;`.
+- To show a value from the state, write `{{ r.gold }}` or `{{ sl.captain_name }}` in the text: only state accesses, no conditions or expressions.
 
 ## Conditions and operations
 - Variables: `g.x` (global, shared by all storylines), `sl.x` (the current storyline), `s.other.x` (another storyline), `r.x` (resources, declared in the config).

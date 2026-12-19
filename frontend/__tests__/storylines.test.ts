@@ -1039,6 +1039,7 @@ describe('Storylines', () => {
     it('should save event in currentEvent', () => {
       var event = {
         id: 1,
+        description: '',
         on_display: [],
       };
       stubStoryline.moveToEvent(event);
@@ -1051,6 +1052,7 @@ describe('Storylines', () => {
 
       var event = {
         id: 1,
+        description: '',
         on_display: [],
         actions: {
           OK: {},
@@ -1066,6 +1068,7 @@ describe('Storylines', () => {
     it('should apply on_display operations', () => {
       var event = {
         id: 1,
+        description: '',
         on_display: [
           {
             lhs: buildState(['global', 'on_display']),
@@ -1080,6 +1083,18 @@ describe('Storylines', () => {
       expect(stubStoryline.state).toHaveProperty('global.on_display', true);
     });
 
+    it('should replace templates with escaped state values', () => {
+      stubStoryline.state.global = {name: '<Olrik & co>', gold: 0};
+      stubStoryline.callbacks.displayEvent = vi.fn();
+
+      stubStoryline.moveToEvent({
+        description: '<p>{{global.name}} has {{global.gold}} gold{{global.missing}}.</p>',
+        on_display: [],
+      });
+
+      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][0]).toBe('<p>&lt;Olrik &amp; co&gt; has 0 gold.</p>');
+    });
+
     it('should filter actions depending on conditions', () => {
       stubStoryline.state.global = getFooEqualBarState();
 
@@ -1087,6 +1102,7 @@ describe('Storylines', () => {
 
       var event = {
         id: 1,
+        description: '',
         on_display: [],
         actions: {
           OK: {
@@ -1124,6 +1140,7 @@ describe('Storylines', () => {
         story: 'fake',
         event: `event-${id}`,
         triggers: {},
+        description: '',
         on_display: [],
         operations: [],
       };

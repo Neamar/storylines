@@ -284,6 +284,22 @@ Bonjour !
   });
 
   describe('parseEvent()', () => {
+    describe('Template parsing', () => {
+      it('should expand templates to full state paths', () => {
+        var e = getBasicEvent();
+        e.description = '<p>{{ g.name }} and {{sl.count}}</p>';
+
+        expect(event.parseEvent(e).description).toBe('<p>{{global.name}} and {{storylines.storyline_slug.count}}</p>');
+      });
+
+      it('should reject invalid templates', () => {
+        var e = getBasicEvent();
+        e.description = '<p>{{ name }}</p>';
+
+        expect(() => event.parseEvent(e)).toThrow(/Invalid template '\{\{ name \}\}'/);
+      });
+    });
+
     describe('Trigger parsing', () => {
       it('should parse enclosed soft condition', () => {
         var e = getBasicEvent();

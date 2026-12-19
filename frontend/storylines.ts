@@ -11,6 +11,10 @@ import type {
   Value,
 } from '../types.ts';
 
+// Defined here, not in types.ts: the browser only loads dist/frontend
+// {{ g.my_variable }} in an event description; compiled to the full path, e.g. {{global.my_variable}}
+export const TEMPLATE_REGEX = /\{\{\s*(.*?)\s*\}\}/g;
+
 export type RespondToEvent = (action: string) => void;
 
 export interface Callbacks {
@@ -181,7 +185,18 @@ export default class Storylines {
       return this.testCondition(actionData.condition);
     });
 
-    this.callbacks.displayEvent(event.description, actions, this.respondToEvent.bind(this));
+    this.callbacks.displayEvent(this.renderDescription(event.description), actions, this.respondToEvent.bind(this));
+  }
+
+  /**
+   * Replace each {{path}} with the current value in the state, escaped as HTML
+   */
+  renderDescription(description: string): string {
+    return description.replace(TEMPLATE_REGEX, (_, path: string) => {
+      const value = this.resolveValue({_type: 'state', data: path.split('.')}) ?? '';
+      const escapes: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
+      return String(value).replace(/[&<>"']/g, (c) => escapes[c]);
+    });
   }
 
   /**

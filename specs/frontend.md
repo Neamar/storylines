@@ -29,7 +29,7 @@ The following logic then applies:
 The engine never resets `global.no_events_available`: a *Story* typically has an end event with a `global.no_events_available` hard trigger.
 
 ### Displaying an event
-The *Current Event* description is displayed to the *Reader*.
+The *Current Event* description is displayed to the *Reader*, once `on_display` operations are applied. Every `{{path}}` template is replaced with the current value at that path in the *State*, escaped as HTML; a missing value, `null` or `undefined` displays as nothing.
 
 For every available action, a button or similar UI component is displayed allowing the *Reader* to make a choice for his character provided all the actions conditions are met.
 
