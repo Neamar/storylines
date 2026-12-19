@@ -1216,4 +1216,58 @@ describe('Storylines', () => {
       expect(stubStoryline.doEventLottery(events)).toBe(events[2]);
     });
   });
+
+  describe('List operators', () => {
+    function atomic(lhs, operator, rhs) {
+      return {_type: 'atomic_condition', lhs, operator, rhs};
+    }
+
+    it('should test IN and NOT IN on arrays', () => {
+      stubStoryline.state.global = {officers: ['Olrik']};
+      expect(stubStoryline.testAtomicCondition(atomic('Olrik', 'IN', buildState(['global', 'officers'])))).toBe(true);
+      expect(stubStoryline.testAtomicCondition(atomic('Vikar', 'IN', buildState(['global', 'officers'])))).toBe(false);
+      expect(stubStoryline.testAtomicCondition(atomic('Vikar', 'NOT IN', buildState(['global', 'officers'])))).toBe(true);
+    });
+
+    it('should test IN on object keys', () => {
+      stubStoryline.state.global = {crew: {olrik: 1}};
+      expect(stubStoryline.testAtomicCondition(atomic('olrik', 'IN', buildState(['global', 'crew'])))).toBe(true);
+      expect(stubStoryline.testAtomicCondition(atomic('vikar', 'IN', buildState(['global', 'crew'])))).toBe(false);
+    });
+
+    it('should treat IN on a missing value as false', () => {
+      expect(stubStoryline.testAtomicCondition(atomic('Olrik', 'IN', buildState(['global', 'missing'])))).toBe(false);
+    });
+
+    it('should APPEND TO and REMOVE FROM lists', () => {
+      stubStoryline.state.global = {officers: ['Olrik']};
+      stubStoryline.applyOperation({lhs: buildState(['global', 'officers']), operator: 'APPEND TO', rhs: 'Vikar'});
+      expect(stubStoryline.state.global.officers).toEqual(['Olrik', 'Vikar']);
+      stubStoryline.applyOperation({lhs: buildState(['global', 'officers']), operator: 'REMOVE FROM', rhs: 'Olrik'});
+      expect(stubStoryline.state.global.officers).toEqual(['Vikar']);
+      stubStoryline.applyOperation({lhs: buildState(['global', 'officers']), operator: 'REMOVE FROM', rhs: 'Nobody'});
+      expect(stubStoryline.state.global.officers).toEqual(['Vikar']);
+    });
+
+    it('should refuse APPEND TO on something that is not a list', () => {
+      stubStoryline.state.global = {officers: 'Olrik'};
+      expect(() => stubStoryline.applyOperation({lhs: buildState(['global', 'officers']), operator: 'APPEND TO', rhs: 'Vikar'})).toThrow(/requires a list/);
+    });
+  });
+
+  describe('Regressions', () => {
+    it('should assign null', () => {
+      stubStoryline.applyOperation({lhs: buildState(['global', 'foo']), operator: '=', rhs: null});
+      expect(stubStoryline.state.global).toHaveProperty('foo', null);
+    });
+
+    it('should pick the hard event with the highest weight, the first one on ties', () => {
+      const hard = (event, weight) => ({event, storyline: 's', repeatable: true, on_display: [], triggers: {hard: {weight, condition: {_type: 'atomic_condition', lhs: 1, operator: '==', rhs: 1}}}});
+      stubStoryline.moveToEvent = vi.fn();
+
+      stubStoryline.events = [hard('a', 1), hard('b', 5), hard('c', 5)];
+      stubStoryline.nextEvent();
+      expect(stubStoryline.moveToEvent.mock.calls[0][0].event).toBe('b');
+    });
+  });
 });

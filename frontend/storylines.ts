@@ -144,12 +144,14 @@ export default class Storylines {
     const hardEvents = this.listAvailableHardEvents();
     this.log('Matching hard events: ', hardEvents);
     if (hardEvents.length > 0) {
-      this.moveToEvent(hardEvents[0]);
+      // Highest weight wins; on ties, the first event (in storyline/event order)
+      const best = hardEvents.reduce((best, e) => e.triggers.hard!.weight > best.triggers.hard!.weight ? e : best);
+      this.moveToEvent(best);
       return;
     }
 
     const softEvents = this.listAvailableSoftEvents();
-    this.log('Matching soft events: ', hardEvents);
+    this.log('Matching soft events: ', softEvents);
     if (softEvents.length > 0) {
       this.moveToEvent(this.doEventLottery(softEvents));
       return;

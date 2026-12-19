@@ -76,9 +76,14 @@ function validateTriggers(triggersObject: RawObject | undefined): void {
 
 function validateActions(actionsObject: RawObject): void {
   Object.keys(actionsObject).forEach(key => {
-    const action = actionsObject[key] as RawObject;
-    helpers.validateKeyType(action, 'operations', 'array', 'Actions must include operations');
-    helpers.validateKeyType(action, 'condition', 'array', null);
+    const action = actionsObject[key] as RawObject | null;
+    // An empty action is valid: it has no effect, and lets the engine pick the next event
+    if (action === null) {
+      return;
+    }
+    helpers.validateKeyType({action}, 'action', 'object', null);
+    helpers.validateKeyType(action, 'operations', 'array', null);
+    helpers.validateKeyType(action, 'condition', ['string', 'object'], null);
   });
 }
 
@@ -93,9 +98,10 @@ export function validateEvent(eventObject: RawEvent): RawEvent {
   helpers.validateKeyType(eventObject, 'description', 'string', 'Missing event description');
   helpers.validateKeyType(eventObject, 'repeatable', 'boolean', null);
 
-  helpers.validateKeyType(eventObject, 'triggers', 'object', null);
-  if (eventObject.triggers) {
-    validateTriggers(eventObject.triggers as RawObject);
+  helpers.validateKeyType(eventObject, 'triggers', 'object', 'Missing triggers: an event needs a hard or soft trigger to ever be displayed');
+  validateTriggers(eventObject.triggers as RawObject);
+  if (Object.keys(eventObject.triggers as RawObject).length === 0) {
+    throw new Error('Missing triggers: an event needs a hard or soft trigger to ever be displayed');
   }
 
   helpers.validateKeyType(eventObject, 'actions', 'object', null);
@@ -171,7 +177,7 @@ export function parseEvent(eventObject: RawEvent): StoryEvent {
 export function getEvent(storyPath: string, storylineSlug: string, eventSlug: string, storyConfig: Pick<StoryConfig, 'locale'>): StoryEvent {
   try {
     const eventContent = readEvent(storyPath, storylineSlug, eventSlug);
-    return parseEvent(buildEvent(eventContent, storylineSlug, eventSlug, storyConfig));
+    return parseEvent(validateEvent(buildEvent(eventContent, storylineSlug, eventSlug, storyConfig)));
   }
   catch (e) {
     (e as Error).message = `${storylineSlug}/${eventSlug}: ${(e as Error).message}`;

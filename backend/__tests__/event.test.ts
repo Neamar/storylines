@@ -12,6 +12,10 @@ describe('event file', () => {
     };
   }
 
+  function getValidEvent() {
+    return {...getBasicEvent(), triggers: {soft: {condition: 'g.test == true'}}};
+  }
+
   describe('readEvent()', () => {
     it('should read event from disk', () => {
       var r = event.readEvent(import.meta.dirname + '/mocks/storylines', 'test_storyline_1', 'event_1_1');
@@ -100,7 +104,15 @@ Bonjour !
     });
 
     it('should work with the most basic event', () => {
-      expect(event.validateEvent(getBasicEvent())).toEqual(getBasicEvent());
+      expect(event.validateEvent(getValidEvent())).toEqual(getValidEvent());
+    });
+
+    it('should require triggers', () => {
+      expect(() => event.validateEvent(getBasicEvent())).toThrow(/Missing triggers/i);
+    });
+
+    it('should require at least one trigger', () => {
+      expect(() => event.validateEvent({...getBasicEvent(), triggers: {}})).toThrow(/Missing triggers/i);
     });
 
     describe('Trigger validation', () => {
@@ -200,23 +212,18 @@ Bonjour !
         expect(() => event.validateEvent(e)).toThrow(/actions should be of type 'object', not 'array'/i);
       });
 
-      it('should ensure actions contain an operations key', () => {
-        var e = getBasicEvent();
-        e.triggers = {
-          soft: {
-            condition: '',
-            weight: 15
-          }
-        };
+      it('should accept actions without operations, and empty actions', () => {
+        var e = getValidEvent();
         e.actions = {
-          OK: {}
+          OK: {},
+          Empty: null,
         };
 
-        expect(() => event.validateEvent(e)).toThrow(/Actions must include operations/i);
+        expect(event.validateEvent(e)).toHaveProperty('actions.Empty', null);
       });
 
       it('should ensure actions operations is an array', () => {
-        var e = getBasicEvent();
+        var e = getValidEvent();
         e.actions = {
           OK: {
             operations: false
@@ -226,8 +233,8 @@ Bonjour !
         expect(() => event.validateEvent(e)).toThrow(/operations should be of type 'array', not 'boolean'/i);
       });
 
-      it('should ensure actions condition is an array', () => {
-        var e = getBasicEvent();
+      it('should ensure actions condition is a string or an object', () => {
+        var e = getValidEvent();
         e.actions = {
           OK: {
             operations: [],
@@ -235,19 +242,19 @@ Bonjour !
           }
         };
 
-        expect(() => event.validateEvent(e)).toThrow(/condition should be of type 'array', not 'boolean'/i);
+        expect(() => event.validateEvent(e)).toThrow(/condition should be of type 'string,object', not 'boolean'/i);
       });
     });
   });
 
   describe('on_display operations', () => {
     it('should accept empty on_display', () => {
-      var e = getBasicEvent();
+      var e = getValidEvent();
       expect(event.validateEvent(e)).toHaveProperty('event', e.event);
     });
 
     it('should ensure on_display is an array', () => {
-      var e = getBasicEvent();
+      var e = getValidEvent();
       e.on_display = {};
 
       expect(() => event.validateEvent(e)).toThrow(/on_display should be of type 'array', not 'object'/i);
@@ -532,6 +539,29 @@ Bonjour !
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
+      });
+    });
+
+    describe('Actions edge cases', () => {
+      it('should turn an empty action into an action without operations', () => {
+        var e = getBasicEvent();
+        e.actions = {Continue: null};
+
+        expect(event.parseEvent(e)).toHaveProperty('actions.Continue', {operations: []});
+      });
+
+      it('should refuse comparison operators in operations', () => {
+        var e = getBasicEvent();
+        e.actions = {OK: {operations: ['g.foo == 1']}};
+
+        expect(() => event.parseEvent(e)).toThrow(/Invalid operator: ==/);
+      });
+
+      it('should refuse operations on constants', () => {
+        var e = getBasicEvent();
+        e.on_display = ['"foo" = 1'];
+
+        expect(() => event.parseEvent(e)).toThrow(/must be a state access/);
       });
     });
 
