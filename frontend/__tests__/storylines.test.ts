@@ -1,12 +1,11 @@
-import {describe, it, expect, beforeEach, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 import Storylines from '../../frontend/storylines.ts';
-
 
 describe('Storylines', () => {
   function buildState(state) {
     return {
       _type: 'state',
-      data: state
+      data: state,
     };
   }
 
@@ -15,24 +14,23 @@ describe('Storylines', () => {
 
   function getFooEqualBarState(value) {
     return {
-      foo: value || 'bar'
+      foo: value || 'bar',
     };
   }
 
-  var stubStoryline;
+  let stubStoryline: Storylines;
 
   beforeEach(() => {
     var stubStory = {
       events: [],
       resources: {
-        'r': {}
+        r: {},
       },
       story_title: 'title',
       story_description: 'description',
       default_state: {
-        global: {
-        }
-      }
+        global: {},
+      },
     };
 
     var stubCallbacks = {
@@ -57,7 +55,9 @@ describe('Storylines', () => {
     });
 
     it('should require a callbacks.displayResources property', () => {
-      expect(() => new Storylines({}, {displayEvent: function() {}})).toThrow(/Missing required callback: displayResources/i);
+      expect(() => new Storylines({}, {displayEvent: () => {}})).toThrow(
+        /Missing required callback: displayResources/i,
+      );
     });
   });
 
@@ -79,9 +79,10 @@ describe('Storylines', () => {
           global: {
             foo: {
               bar: {
-                fizz: 'buzz'
-              }}
-          }
+                fizz: 'buzz',
+              },
+            },
+          },
         };
 
         var r = stubStoryline.resolveStatePath(buildState(['global', 'foo', 'bar', 'fizz']));
@@ -95,7 +96,9 @@ describe('Storylines', () => {
       it('should throw when throwOnMissing is true', () => {
         stubStoryline.state.global = getFooEqualBarState();
 
-        expect(() => stubStoryline.resolveStatePath(buildState(['missing', 'foo']), true)).toThrow(/Trying to access non-existing path/i);
+        expect(() => stubStoryline.resolveStatePath(buildState(['missing', 'foo']), true)).toThrow(
+          /Trying to access non-existing path/i,
+        );
       });
 
       it('should stop with current situation when throwOnMissing is false', () => {
@@ -112,8 +115,8 @@ describe('Storylines', () => {
       it('should indicate that value is missing on last level', () => {
         stubStoryline.state = {
           global: {
-            foo: 'bar'
-          }
+            foo: 'bar',
+          },
         };
 
         var r = stubStoryline.resolveStatePath(buildState(['global', 'fizz']));
@@ -124,7 +127,7 @@ describe('Storylines', () => {
         expect(r).toHaveProperty('missingOnLastLevel', true);
       });
 
-      it('should throw when trying to access something that isn\'t a state path', () => {
+      it("should throw when trying to access something that isn't a state path", () => {
         stubStoryline.state.global = getFooEqualBarState();
 
         expect(() => stubStoryline.resolveStatePath('something different')).toThrow(/Must be a state access/i);
@@ -180,7 +183,7 @@ describe('Storylines', () => {
           stubStoryline.applyOperation({
             lhs: buildState(['g', 'fizz']),
             operator: '=',
-            rhs: 'buzz'
+            rhs: 'buzz',
           });
         }
         expect(deferred).toThrow(/Trying to access non-existing path in state/i);
@@ -192,7 +195,7 @@ describe('Storylines', () => {
         stubStoryline.applyOperation({
           lhs: buildState(['global', 'foo']),
           operator: '=',
-          rhs: 'baz'
+          rhs: 'baz',
         });
 
         expect(stubStoryline.state).toHaveProperty('global.foo', 'baz');
@@ -202,8 +205,8 @@ describe('Storylines', () => {
         stubStoryline.state = {
           global: {
             foo: 1,
-            bar: 2
-          }
+            bar: 2,
+          },
         };
 
         stubStoryline.applyOperation({
@@ -221,7 +224,7 @@ describe('Storylines', () => {
         stubStoryline.applyOperation({
           lhs: buildState(['global', 'fizz']),
           operator: '=',
-          rhs: 'buzz'
+          rhs: 'buzz',
         });
 
         expect(stubStoryline.state).toHaveProperty('global.fizz', 'buzz');
@@ -233,7 +236,7 @@ describe('Storylines', () => {
         stubStoryline.applyOperation({
           lhs: buildState(['global', 'foo']),
           operator: '+=',
-          rhs: 'baz'
+          rhs: 'baz',
         });
 
         expect(stubStoryline.state).toHaveProperty('global.foo', 'barbaz');
@@ -246,7 +249,7 @@ describe('Storylines', () => {
           stubStoryline.applyOperation({
             lhs: buildState(['global', 'fizz']),
             operator: '+=',
-            rhs: 'buzz'
+            rhs: 'buzz',
           });
         }
 
@@ -257,8 +260,8 @@ describe('Storylines', () => {
         stubStoryline.state = {
           global: {
             foo: 1,
-            bar: 2
-          }
+            bar: 2,
+          },
         };
 
         stubStoryline.applyOperation({
@@ -276,7 +279,7 @@ describe('Storylines', () => {
         stubStoryline.applyOperation({
           lhs: buildState(['global', 'foo']),
           operator: '-=',
-          rhs: 2
+          rhs: 2,
         });
 
         expect(stubStoryline.state).toHaveProperty('global.foo', 8);
@@ -289,7 +292,7 @@ describe('Storylines', () => {
           stubStoryline.applyOperation({
             lhs: buildState(['global', 'fizz']),
             operator: '-=',
-            rhs: 3
+            rhs: 3,
           });
         }
 
@@ -302,7 +305,7 @@ describe('Storylines', () => {
         stubStoryline.applyOperation({
           lhs: buildState(['global', 'foo']),
           operator: '*=',
-          rhs: 2
+          rhs: 2,
         });
 
         expect(stubStoryline.state).toHaveProperty('global.foo', 20);
@@ -314,7 +317,7 @@ describe('Storylines', () => {
         stubStoryline.applyOperation({
           lhs: buildState(['global', 'foo']),
           operator: '/=',
-          rhs: 2
+          rhs: 2,
         });
 
         expect(stubStoryline.state).toHaveProperty('global.foo', 5);
@@ -326,7 +329,7 @@ describe('Storylines', () => {
         stubStoryline.applyOperation({
           lhs: buildState(['global', 'foo']),
           operator: '%=',
-          rhs: 7
+          rhs: 7,
         });
 
         expect(stubStoryline.state).toHaveProperty('global.foo', 3);
@@ -338,13 +341,13 @@ describe('Storylines', () => {
         stubStoryline.applyOperation({
           lhs: buildState(['global', 'foo']),
           operator: '||=',
-          rhs: 2
+          rhs: 2,
         });
 
         stubStoryline.applyOperation({
           lhs: buildState(['global', 'bar']),
           operator: '||=',
-          rhs: 2
+          rhs: 2,
         });
 
         expect(stubStoryline.state).toHaveProperty('global.foo', 10);
@@ -358,7 +361,7 @@ describe('Storylines', () => {
           stubStoryline.applyOperation({
             lhs: buildState(['global', 'foo']),
             operator: '&=',
-            rhs: 3
+            rhs: 3,
           });
         }
 
@@ -373,12 +376,12 @@ describe('Storylines', () => {
           {
             lhs: buildState(['global', 'foo']),
             operator: '+=',
-            rhs: 'baz'
+            rhs: 'baz',
           },
           {
             lhs: buildState(['global', 'bar']),
             operator: '=',
-            rhs: 'foo'
+            rhs: 'foo',
           },
         ];
 
@@ -407,162 +410,200 @@ describe('Storylines', () => {
             _type: 'atomic_condition',
             lhs: buildState(['g', 'fizz']),
             operator: '==',
-            rhs: 'bar'
+            rhs: 'bar',
           });
         }
         expect(deferred()).toBeFalsy();
       });
 
       it('should apply == operator', () => {
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: true,
-          operator: '==',
-          rhs: true
-        })).toBeTruthy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: true,
+            operator: '==',
+            rhs: true,
+          }),
+        ).toBeTruthy();
 
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: true,
-          operator: '==',
-          rhs: false
-        })).toBeFalsy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: true,
+            operator: '==',
+            rhs: false,
+          }),
+        ).toBeFalsy();
       });
 
       it('should apply strict equality rules', () => {
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 1,
-          operator: '==',
-          rhs: '1'
-        })).toBeFalsy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 1,
+            operator: '==',
+            rhs: '1',
+          }),
+        ).toBeFalsy();
       });
 
       it('should apply > operator', () => {
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 1,
-          operator: '>',
-          rhs: 0
-        })).toBeTruthy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 1,
+            operator: '>',
+            rhs: 0,
+          }),
+        ).toBeTruthy();
 
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 0,
-          operator: '>',
-          rhs: 1
-        })).toBeFalsy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 0,
+            operator: '>',
+            rhs: 1,
+          }),
+        ).toBeFalsy();
 
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 0,
-          operator: '>',
-          rhs: 0
-        })).toBeFalsy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 0,
+            operator: '>',
+            rhs: 0,
+          }),
+        ).toBeFalsy();
       });
 
       it('should apply >= operator', () => {
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 1,
-          operator: '>=',
-          rhs: 0
-        })).toBeTruthy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 1,
+            operator: '>=',
+            rhs: 0,
+          }),
+        ).toBeTruthy();
 
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 0,
-          operator: '>=',
-          rhs: 1
-        })).toBeFalsy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 0,
+            operator: '>=',
+            rhs: 1,
+          }),
+        ).toBeFalsy();
 
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 0,
-          operator: '>=',
-          rhs: 0
-        })).toBeTruthy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 0,
+            operator: '>=',
+            rhs: 0,
+          }),
+        ).toBeTruthy();
       });
 
       it('should apply < operator', () => {
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 0,
-          operator: '<',
-          rhs: 1
-        })).toBeTruthy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 0,
+            operator: '<',
+            rhs: 1,
+          }),
+        ).toBeTruthy();
 
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 1,
-          operator: '<',
-          rhs: 0
-        })).toBeFalsy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 1,
+            operator: '<',
+            rhs: 0,
+          }),
+        ).toBeFalsy();
 
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 0,
-          operator: '<',
-          rhs: 0
-        })).toBeFalsy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 0,
+            operator: '<',
+            rhs: 0,
+          }),
+        ).toBeFalsy();
       });
 
-      it('should apply >= operator', () => {
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 0,
-          operator: '<=',
-          rhs: 1
-        })).toBeTruthy();
+      it('should apply <= operator', () => {
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 0,
+            operator: '<=',
+            rhs: 1,
+          }),
+        ).toBeTruthy();
 
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 1,
-          operator: '<=',
-          rhs: 0
-        })).toBeFalsy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 1,
+            operator: '<=',
+            rhs: 0,
+          }),
+        ).toBeFalsy();
 
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 0,
-          operator: '<=',
-          rhs: 0
-        })).toBeTruthy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 0,
+            operator: '<=',
+            rhs: 0,
+          }),
+        ).toBeTruthy();
       });
 
       it('should apply != operator', () => {
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: true,
-          operator: '!=',
-          rhs: false
-        })).toBeTruthy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: true,
+            operator: '!=',
+            rhs: false,
+          }),
+        ).toBeTruthy();
 
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: true,
-          operator: '!=',
-          rhs: true
-        })).toBeFalsy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: true,
+            operator: '!=',
+            rhs: true,
+          }),
+        ).toBeFalsy();
       });
 
       it('should apply strict difference rules', () => {
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: 1,
-          operator: '!=',
-          rhs: '1'
-        })).toBeTruthy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: 1,
+            operator: '!=',
+            rhs: '1',
+          }),
+        ).toBeTruthy();
       });
 
       it('should work with state access', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(stubStoryline.testAtomicCondition({
-          _type: 'atomic_condition',
-          lhs: buildState(['global', 'foo']),
-          operator: '==',
-          rhs: 'bar'
-        })).toBeTruthy();
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: buildState(['global', 'foo']),
+            operator: '==',
+            rhs: 'bar',
+          }),
+        ).toBeTruthy();
       });
 
       it('should fail on unknown operator', () => {
@@ -571,7 +612,7 @@ describe('Storylines', () => {
             _type: 'atomic_condition',
             lhs: true,
             operator: '===',
-            rhs: true
+            rhs: true,
           });
         }
 
@@ -582,209 +623,243 @@ describe('Storylines', () => {
     describe('testPropositionalCondition()', () => {
       it('should return true when using AND and all conditions pass', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(stubStoryline.testPropositionalCondition({
-          _type: 'propositional_condition',
-          boolean_operator: 'AND',
-          conditions: [
-            {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'foo']),
-              operator: '==',
-              rhs: 'bar'
-            },
-            {
-              _type: 'atomic_condition',
-              lhs: true,
-              operator: '==',
-              rhs: true
-            }
-          ]})).toBeTruthy();
+        expect(
+          stubStoryline.testPropositionalCondition({
+            _type: 'propositional_condition',
+            boolean_operator: 'AND',
+            conditions: [
+              {
+                _type: 'atomic_condition',
+                lhs: buildState(['global', 'foo']),
+                operator: '==',
+                rhs: 'bar',
+              },
+              {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: true,
+              },
+            ],
+          }),
+        ).toBeTruthy();
       });
 
       it('should return false when using AND and one condition fails', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(stubStoryline.testPropositionalCondition({
-          _type: 'propositional_condition',
-          boolean_operator: 'AND',
-          conditions: [
-            {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'foo']),
-              operator: '==',
-              rhs: 'bar'
-            },
-            {
-              _type: 'atomic_condition',
-              lhs: true,
-              operator: '==',
-              rhs: false
-            }
-          ]})).toBeFalsy();
+        expect(
+          stubStoryline.testPropositionalCondition({
+            _type: 'propositional_condition',
+            boolean_operator: 'AND',
+            conditions: [
+              {
+                _type: 'atomic_condition',
+                lhs: buildState(['global', 'foo']),
+                operator: '==',
+                rhs: 'bar',
+              },
+              {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: false,
+              },
+            ],
+          }),
+        ).toBeFalsy();
       });
 
       it('should return true when using OR and at least one condition passes', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(stubStoryline.testPropositionalCondition({
-          _type: 'propositional_condition',
-          boolean_operator: 'OR',
-          conditions: [
-            {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'foo']),
-              operator: '==',
-              rhs: 'nope'
-            },
-            {
-              _type: 'atomic_condition',
-              lhs: true,
-              operator: '==',
-              rhs: true
-            }
-          ]})).toBeTruthy();
+        expect(
+          stubStoryline.testPropositionalCondition({
+            _type: 'propositional_condition',
+            boolean_operator: 'OR',
+            conditions: [
+              {
+                _type: 'atomic_condition',
+                lhs: buildState(['global', 'foo']),
+                operator: '==',
+                rhs: 'nope',
+              },
+              {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: true,
+              },
+            ],
+          }),
+        ).toBeTruthy();
       });
 
       it('should return true when using OR and all conditions pass', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(stubStoryline.testPropositionalCondition({
-          _type: 'propositional_condition',
-          boolean_operator: 'OR',
-          conditions: [
-            {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'foo']),
-              operator: '==',
-              rhs: 'bar'
-            },
-            {
-              _type: 'atomic_condition',
-              lhs: true,
-              operator: '==',
-              rhs: true
-            }
-          ]})).toBeTruthy();
+        expect(
+          stubStoryline.testPropositionalCondition({
+            _type: 'propositional_condition',
+            boolean_operator: 'OR',
+            conditions: [
+              {
+                _type: 'atomic_condition',
+                lhs: buildState(['global', 'foo']),
+                operator: '==',
+                rhs: 'bar',
+              },
+              {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: true,
+              },
+            ],
+          }),
+        ).toBeTruthy();
       });
 
       it('should evaluate more than two matching conditions', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(stubStoryline.testPropositionalCondition({
-          _type: 'propositional_condition',
-          boolean_operator: 'AND',
-          conditions: [
-            {
-              _type: 'atomic_condition',
-              lhs: true,
-              operator: '==',
-              rhs: true
-            },
-            {
-              _type: 'atomic_condition',
-              lhs: true,
-              operator: '==',
-              rhs: true
-            },
-            {
-              _type: 'atomic_condition',
-              lhs: true,
-              operator: '==',
-              rhs: false
-            }
-          ]})).toBeFalsy();
+        expect(
+          stubStoryline.testPropositionalCondition({
+            _type: 'propositional_condition',
+            boolean_operator: 'AND',
+            conditions: [
+              {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: true,
+              },
+              {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: true,
+              },
+              {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: false,
+              },
+            ],
+          }),
+        ).toBeFalsy();
       });
 
       it('should evaluate even when there is only one condition', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(stubStoryline.testPropositionalCondition({
-          _type: 'propositional_condition',
-          boolean_operator: 'OR',
-          conditions: [
-            {
-              _type: 'atomic_condition',
-              lhs: true,
-              operator: '==',
-              rhs: true
-            },
-          ]})).toBeTruthy();
+        expect(
+          stubStoryline.testPropositionalCondition({
+            _type: 'propositional_condition',
+            boolean_operator: 'OR',
+            conditions: [
+              {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: true,
+              },
+            ],
+          }),
+        ).toBeTruthy();
       });
 
       it('should return false when using OR and all conditions fail', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(stubStoryline.testPropositionalCondition({
-          _type: 'propositional_condition',
-          boolean_operator: 'OR',
-          conditions: [
-            {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'foo']),
-              operator: '==',
-              rhs: 'nope'
-            },
-            {
-              _type: 'atomic_condition',
-              lhs: true,
-              operator: '==',
-              rhs: false
-            }
-          ]})).toBeFalsy();
+        expect(
+          stubStoryline.testPropositionalCondition({
+            _type: 'propositional_condition',
+            boolean_operator: 'OR',
+            conditions: [
+              {
+                _type: 'atomic_condition',
+                lhs: buildState(['global', 'foo']),
+                operator: '==',
+                rhs: 'nope',
+              },
+              {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: false,
+              },
+            ],
+          }),
+        ).toBeFalsy();
       });
 
       it('should fail on invalid boolean operator', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(() => stubStoryline.testPropositionalCondition({
-          _type: 'propositional_condition',
-          boolean_operator: 'XOR',
-          conditions: []})).toThrow(/Invalid boolean operator/i);
+        expect(() =>
+          stubStoryline.testPropositionalCondition({
+            _type: 'propositional_condition',
+            boolean_operator: 'XOR',
+            conditions: [],
+          }),
+        ).toThrow(/Invalid boolean operator/i);
       });
     });
 
     describe('testCondition()', () => {
       it('should recursively evaluate conditions (to true)', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(stubStoryline.testCondition({
-          _type: 'propositional_condition',
-          boolean_operator: 'AND',
-          conditions: [
-            {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'foo']),
-              operator: '==',
-              rhs: 'bar'
-            },
-            {
-              _type: 'propositional_condition',
-              boolean_operator: 'OR',
-              conditions: [{
+        expect(
+          stubStoryline.testCondition({
+            _type: 'propositional_condition',
+            boolean_operator: 'AND',
+            conditions: [
+              {
                 _type: 'atomic_condition',
-                lhs: true,
+                lhs: buildState(['global', 'foo']),
                 operator: '==',
-                rhs: true
-              }]
-            }
-          ]})).toBeTruthy();
+                rhs: 'bar',
+              },
+              {
+                _type: 'propositional_condition',
+                boolean_operator: 'OR',
+                conditions: [
+                  {
+                    _type: 'atomic_condition',
+                    lhs: true,
+                    operator: '==',
+                    rhs: true,
+                  },
+                ],
+              },
+            ],
+          }),
+        ).toBeTruthy();
       });
 
       it('should recursively evaluate conditions (to false)', () => {
         stubStoryline.state.global = getFooEqualBarState();
-        expect(stubStoryline.testCondition({
-          _type: 'propositional_condition',
-          boolean_operator: 'AND',
-          conditions: [
-            {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'foo']),
-              operator: '==',
-              rhs: 'bar'
-            },
-            {
-              _type: 'propositional_condition',
-              boolean_operator: 'OR',
-              conditions: [{
+        expect(
+          stubStoryline.testCondition({
+            _type: 'propositional_condition',
+            boolean_operator: 'AND',
+            conditions: [
+              {
                 _type: 'atomic_condition',
-                lhs: true,
+                lhs: buildState(['global', 'foo']),
                 operator: '==',
-                rhs: false
-              }]
-            }
-          ]})).toBeFalsy();
+                rhs: 'bar',
+              },
+              {
+                _type: 'propositional_condition',
+                boolean_operator: 'OR',
+                conditions: [
+                  {
+                    _type: 'atomic_condition',
+                    lhs: true,
+                    operator: '==',
+                    rhs: false,
+                  },
+                ],
+              },
+            ],
+          }),
+        ).toBeFalsy();
       });
 
       it('should throw on invalid condition type', () => {
@@ -797,10 +872,12 @@ describe('Storylines', () => {
   describe('Event listing', () => {
     describe('listAvailableEvents()', () => {
       it('should skip events without the specified trigger', () => {
-        stubStoryline.events = [{
-          id: 1,
-          triggers: {}
-        }];
+        stubStoryline.events = [
+          {
+            id: 1,
+            triggers: {},
+          },
+        ];
 
         expect(stubStoryline.listAvailableEvents('fake')).toEqual([]);
       });
@@ -817,11 +894,11 @@ describe('Storylines', () => {
                   _type: 'atomic_condition',
                   lhs: true,
                   operator: '==',
-                  rhs: true
+                  rhs: true,
                 },
-                weight: 1
-              }
-            }
+                weight: 1,
+              },
+            },
           },
           {
             id: 2,
@@ -831,11 +908,11 @@ describe('Storylines', () => {
                   _type: 'atomic_condition',
                   lhs: 'bar',
                   operator: '==',
-                  rhs: buildState(['global', 'foo'])
+                  rhs: buildState(['global', 'foo']),
                 },
-                weight: 1
-              }
-            }
+                weight: 1,
+              },
+            },
           },
           {
             id: 3,
@@ -845,23 +922,27 @@ describe('Storylines', () => {
                   _type: 'atomic_condition',
                   lhs: true,
                   operator: '==',
-                  rhs: false
+                  rhs: false,
                 },
-                weight: 1
-              }
-            }
+                weight: 1,
+              },
+            },
           },
           {
             id: 4,
             triggers: {
               soft: {
                 condition: null,
-                weight: 1
-              }
-            }
-          }
+                weight: 1,
+              },
+            },
+          },
         ];
-        expect(stubStoryline.listAvailableEvents('soft')).toEqual([stubStoryline.events[0], stubStoryline.events[1], stubStoryline.events[3]]);
+        expect(stubStoryline.listAvailableEvents('soft')).toEqual([
+          stubStoryline.events[0],
+          stubStoryline.events[1],
+          stubStoryline.events[3],
+        ]);
       });
     });
 
@@ -907,14 +988,13 @@ describe('Storylines', () => {
       expect(() => stubStoryline.start()).toThrow(/Storyline already started/i);
       // Call count shouldn't change
       expect(stubStoryline.nextEvent.mock.calls.length).toBe(1);
-
     });
   });
 
   describe('respondToEvent()', () => {
     it('should ensure selected action is available', () => {
       stubStoryline.currentEvent = {
-        actions: {}
+        actions: {},
       };
 
       expect(() => stubStoryline.respondToEvent('FAKEACTION')).toThrow(/Action FAKEACTION is not available/i);
@@ -923,16 +1003,16 @@ describe('Storylines', () => {
     it('should apply operations for specified actions', () => {
       stubStoryline.currentEvent = {
         actions: {
-          'OK': {
+          OK: {
             operations: [
               {
                 lhs: buildState(['global', 'action_ok']),
                 operator: '=',
-                rhs: true
-              }
-            ]
-          }
-        }
+                rhs: true,
+              },
+            ],
+          },
+        },
       };
 
       stubStoryline.nextEvent = vi.fn();
@@ -943,10 +1023,10 @@ describe('Storylines', () => {
     it('should call nextEvent()', () => {
       stubStoryline.currentEvent = {
         actions: {
-          'OK': {
-            operations: []
-          }
-        }
+          OK: {
+            operations: [],
+          },
+        },
       };
 
       stubStoryline.nextEvent = vi.fn();
@@ -973,8 +1053,8 @@ describe('Storylines', () => {
         id: 1,
         on_display: [],
         actions: {
-          'OK': {}
-        }
+          OK: {},
+        },
       };
       stubStoryline.moveToEvent(event);
 
@@ -984,13 +1064,16 @@ describe('Storylines', () => {
     });
 
     it('should apply on_display operations', () => {
-      var event = {id: 1, on_display: [
-        {
-          lhs: buildState(['global', 'on_display']),
-          operator: '=',
-          rhs: true
-        }
-      ]};
+      var event = {
+        id: 1,
+        on_display: [
+          {
+            lhs: buildState(['global', 'on_display']),
+            operator: '=',
+            rhs: true,
+          },
+        ],
+      };
 
       stubStoryline.moveToEvent(event);
 
@@ -1006,24 +1089,24 @@ describe('Storylines', () => {
         id: 1,
         on_display: [],
         actions: {
-          'OK': {
+          OK: {
             condition: {
               _type: 'atomic_condition',
               lhs: buildState(['global', 'foo']),
               operator: '==',
-              rhs: 'bar'
-            }
+              rhs: 'bar',
+            },
           },
-          'NOTOK': {
+          NOTOK: {
             condition: {
               _type: 'atomic_condition',
               lhs: buildState(['global', 'foo']),
               operator: '==',
-              rhs: 'notok'
-            }
+              rhs: 'notok',
+            },
           },
-          'ALWAYS': {}
-        }
+          ALWAYS: {},
+        },
       };
 
       stubStoryline.moveToEvent(event);
@@ -1034,15 +1117,15 @@ describe('Storylines', () => {
   });
 
   describe('nextEvent()', () => {
-    var simpleMatchingEvent = function(id, triggerType) {
+    var simpleMatchingEvent = (id, triggerType) => {
       var event = {
         id: id,
         repeatable: false,
         story: 'fake',
-        event: 'event-' + id,
+        event: `event-${id}`,
         triggers: {},
         on_display: [],
-        operations: []
+        operations: [],
       };
 
       event.triggers[triggerType] = {
@@ -1050,9 +1133,9 @@ describe('Storylines', () => {
           _type: 'atomic_condition',
           lhs: true,
           operator: '==',
-          rhs: true
+          rhs: true,
         },
-        weight: 1
+        weight: 1,
       };
 
       return event;
@@ -1066,20 +1149,22 @@ describe('Storylines', () => {
     });
 
     it('should set no_events_available when no events are available, and search for a new event', () => {
-      stubStoryline.events = [{
-        id: 1,
-        triggers: {
-          soft: {
-            condition: {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'no_events_available']),
-              operator: '==',
-              rhs: true
+      stubStoryline.events = [
+        {
+          id: 1,
+          triggers: {
+            soft: {
+              condition: {
+                _type: 'atomic_condition',
+                lhs: buildState(['global', 'no_events_available']),
+                operator: '==',
+                rhs: true,
+              },
+              weight: 1,
             },
-            weight: 1
-          }
-        }
-      }];
+          },
+        },
+      ];
 
       stubStoryline.moveToEvent = vi.fn();
 
@@ -1090,10 +1175,7 @@ describe('Storylines', () => {
     });
 
     it('should return hard triggers before soft triggers', () => {
-      stubStoryline.events = [
-        simpleMatchingEvent(1, 'soft'),
-        simpleMatchingEvent(2, 'hard'),
-      ];
+      stubStoryline.events = [simpleMatchingEvent(1, 'soft'), simpleMatchingEvent(2, 'hard')];
 
       stubStoryline.moveToEvent = vi.fn();
 
@@ -1103,9 +1185,7 @@ describe('Storylines', () => {
     });
 
     it('should not set no_events_available when events are available', () => {
-      stubStoryline.events = [
-        simpleMatchingEvent(1, 'soft'),
-      ];
+      stubStoryline.events = [simpleMatchingEvent(1, 'soft')];
 
       stubStoryline.moveToEvent = vi.fn();
 
@@ -1114,9 +1194,7 @@ describe('Storylines', () => {
     });
 
     it('should return soft triggers when there is no matching hard triggers', () => {
-      stubStoryline.events = [
-        simpleMatchingEvent(1, 'soft'),
-      ];
+      stubStoryline.events = [simpleMatchingEvent(1, 'soft')];
 
       stubStoryline.moveToEvent = vi.fn();
 
@@ -1126,10 +1204,7 @@ describe('Storylines', () => {
     });
 
     it('should skip events already displayed', () => {
-      stubStoryline.events = [
-        simpleMatchingEvent(1, 'hard'),
-        simpleMatchingEvent(2, 'soft'),
-      ];
+      stubStoryline.events = [simpleMatchingEvent(1, 'hard'), simpleMatchingEvent(2, 'soft')];
       stubStoryline.state.viewed_events[stubStoryline.getEventSlug(stubStoryline.events[0])] = true;
 
       stubStoryline.moveToEvent = vi.fn();
@@ -1142,9 +1217,7 @@ describe('Storylines', () => {
     it('should store current event in viewed_events if repeatable is false', () => {
       stubStoryline.currentEvent = simpleMatchingEvent(1, 'hard');
       var expectedSlug = stubStoryline.getEventSlug(stubStoryline.currentEvent);
-      stubStoryline.events = [
-        simpleMatchingEvent(2, 'hard'),
-      ];
+      stubStoryline.events = [simpleMatchingEvent(2, 'hard')];
 
       stubStoryline.nextEvent();
       expect(stubStoryline.state.viewed_events[expectedSlug]).toBeTruthy();
@@ -1154,9 +1227,7 @@ describe('Storylines', () => {
       stubStoryline.currentEvent = simpleMatchingEvent(1, 'hard');
       stubStoryline.currentEvent.repeatable = true;
       var expectedSlug = stubStoryline.getEventSlug(stubStoryline.currentEvent);
-      stubStoryline.events = [
-        simpleMatchingEvent(2, 'hard'),
-      ];
+      stubStoryline.events = [simpleMatchingEvent(2, 'hard')];
 
       stubStoryline.nextEvent();
       expect(stubStoryline.state.viewed_events[expectedSlug]).toBeFalsy();
@@ -1168,45 +1239,33 @@ describe('Storylines', () => {
       return {
         triggers: {
           soft: {
-            weight: weight
-          }
-        }
+            weight: weight,
+          },
+        },
       };
     }
 
     it('should do a lottery', () => {
-      var events = [
-        generateEventWithWeight(1),
-        generateEventWithWeight(1),
-      ];
+      var events = [generateEventWithWeight(1), generateEventWithWeight(1)];
 
       stubStoryline.random = () => 0;
       expect(stubStoryline.doEventLottery(events)).toBe(events[0]);
     });
 
     it('should work with only one event', () => {
-      var events = [
-        generateEventWithWeight(1),
-      ];
+      var events = [generateEventWithWeight(1)];
 
       stubStoryline.random = () => 0;
       expect(stubStoryline.doEventLottery(events)).toBe(events[0]);
     });
 
     it('should do a lottery based on weights', () => {
-      var events = [
-        generateEventWithWeight(1),
-        generateEventWithWeight(10),
-      ];
+      var events = [generateEventWithWeight(1), generateEventWithWeight(10)];
 
       stubStoryline.random = () => 0.5;
       expect(stubStoryline.doEventLottery(events)).toBe(events[1]);
 
-      events = [
-        generateEventWithWeight(1),
-        generateEventWithWeight(10),
-        generateEventWithWeight(1),
-      ];
+      events = [generateEventWithWeight(1), generateEventWithWeight(10), generateEventWithWeight(1)];
 
       stubStoryline.random = () => 0.5;
       expect(stubStoryline.doEventLottery(events)).toBe(events[1]);
@@ -1226,7 +1285,9 @@ describe('Storylines', () => {
       stubStoryline.state.global = {officers: ['Olrik']};
       expect(stubStoryline.testAtomicCondition(atomic('Olrik', 'IN', buildState(['global', 'officers'])))).toBe(true);
       expect(stubStoryline.testAtomicCondition(atomic('Vikar', 'IN', buildState(['global', 'officers'])))).toBe(false);
-      expect(stubStoryline.testAtomicCondition(atomic('Vikar', 'NOT IN', buildState(['global', 'officers'])))).toBe(true);
+      expect(stubStoryline.testAtomicCondition(atomic('Vikar', 'NOT IN', buildState(['global', 'officers'])))).toBe(
+        true,
+      );
     });
 
     it('should test IN on object keys', () => {
@@ -1251,7 +1312,9 @@ describe('Storylines', () => {
 
     it('should refuse APPEND TO on something that is not a list', () => {
       stubStoryline.state.global = {officers: 'Olrik'};
-      expect(() => stubStoryline.applyOperation({lhs: buildState(['global', 'officers']), operator: 'APPEND TO', rhs: 'Vikar'})).toThrow(/requires a list/);
+      expect(() =>
+        stubStoryline.applyOperation({lhs: buildState(['global', 'officers']), operator: 'APPEND TO', rhs: 'Vikar'}),
+      ).toThrow(/requires a list/);
     });
   });
 
@@ -1272,7 +1335,13 @@ describe('Storylines', () => {
     });
 
     it('should pick the hard event with the highest weight, the first one on ties', () => {
-      const hard = (event, weight) => ({event, storyline: 's', repeatable: true, on_display: [], triggers: {hard: {weight, condition: {_type: 'atomic_condition', lhs: 1, operator: '==', rhs: 1}}}});
+      const hard = (event, weight) => ({
+        event,
+        storyline: 's',
+        repeatable: true,
+        on_display: [],
+        triggers: {hard: {weight, condition: {_type: 'atomic_condition', lhs: 1, operator: '==', rhs: 1}}},
+      });
       stubStoryline.moveToEvent = vi.fn();
 
       stubStoryline.events = [hard('a', 1), hard('b', 5), hard('c', 5)];

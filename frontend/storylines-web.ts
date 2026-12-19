@@ -1,6 +1,6 @@
-import Storylines from './storylines.ts';
-import type {Callbacks} from './storylines.ts';
 import type {StoryBundle} from '../types.ts';
+import type {Callbacks} from './storylines.ts';
+import Storylines from './storylines.ts';
 
 declare global {
   interface Window {
@@ -9,7 +9,7 @@ declare global {
 }
 
 // Display an event in the Jumbotron
-const displayEvent: Callbacks['displayEvent'] = function(description, actions, respondToEvent) {
+const displayEvent: Callbacks['displayEvent'] = (description, actions, respondToEvent) => {
   const jumbotron = document.createElement('div');
   jumbotron.className = 'jumbotron';
   const text = document.createElement('div');
@@ -18,11 +18,10 @@ const displayEvent: Callbacks['displayEvent'] = function(description, actions, r
   buttons.className = 'btn-group-vertical container';
   jumbotron.append(text, buttons);
 
-  actions.forEach(action => {
-    const button = document.createElement('a');
+  actions.forEach((action) => {
+    const button = document.createElement('button');
     button.className = 'btn btn-primary btn-lg btn-block btn-outline-primary';
-    button.href = '#';
-    button.role = 'button';
+    button.type = 'button';
     button.textContent = action;
     button.addEventListener('click', (e) => {
       e.preventDefault();
@@ -34,23 +33,21 @@ const displayEvent: Callbacks['displayEvent'] = function(description, actions, r
   document.getElementById('event')!.replaceChildren(jumbotron);
 };
 
-
 // Update the resources values
-const displayResources: Callbacks['displayResources'] = function(resourcesDefinition, resourcesValues) {
-  const holders = Object.keys(resourcesDefinition).map(r => {
+const displayResources: Callbacks['displayResources'] = (resourcesDefinition, resourcesValues) => {
+  const holders = Object.keys(resourcesDefinition).map((r) => {
     const definition = resourcesDefinition[r];
     const holder = document.createElement('span');
     holder.className = 'resource-holder';
     const name = document.createElement('span');
     name.className = 'resource-name';
     name.textContent = definition.display_name;
-    holder.append(name, ': ' + definition.format.replace('%s', String(resourcesValues[r])) + ' ');
+    holder.append(name, `: ${definition.format.replace('%s', String(resourcesValues[r]))} `);
     return holder;
   });
 
   document.getElementById('resources')!.replaceChildren(...holders);
 };
-
 
 function startStory(story: StoryBundle): void {
   const storyline = new Storylines(story, {displayEvent, displayResources});
@@ -58,14 +55,15 @@ function startStory(story: StoryBundle): void {
   window.storyline = storyline;
   storyline.start();
 
-  Array.from(document.getElementsByClassName('story-title')).forEach(e => e.textContent = storyline.title);
+  for (const e of document.getElementsByClassName('story-title')) {
+    e.textContent = storyline.title;
+  }
 }
-
 
 // Download the story, and start!
 const storyUrl = document.location.hash ? document.location.hash.substring(1) : './story.json';
 fetch(storyUrl)
-  .then(r => r.json())
+  .then((r) => r.json())
   .then(startStory)
   .catch((e) => {
     console.log(e);

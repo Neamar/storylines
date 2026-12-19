@@ -6,7 +6,6 @@ export function isSlug(potentialSlug: unknown): boolean {
   return typeof potentialSlug === 'string' && SLUG_REGEX.test(potentialSlug);
 }
 
-
 /**
  * Validate that a key exists and is of the right type
  * @param object the object containing the key/value
@@ -15,7 +14,12 @@ export function isSlug(potentialSlug: unknown): boolean {
  * @param msgNotFound error message if the key does not exist; null to accept a missing key
  * @throws on key does not exist or the type is wrong
  */
-export function validateKeyType(object: Record<string, unknown>, keyName: string, keyType: string | string[] | null, msgNotFound?: string | null): void {
+export function validateKeyType(
+  object: Record<string, unknown>,
+  keyName: string,
+  keyType: string | string[] | null,
+  msgNotFound?: string | null,
+): void {
   let objectKeyType: string = typeof object[keyName];
   if (objectKeyType === 'undefined') {
     if (msgNotFound === null) {
@@ -27,8 +31,7 @@ export function validateKeyType(object: Record<string, unknown>, keyName: string
 
   if (isSlug(object[keyName])) {
     objectKeyType = 'slug';
-  }
-  else if (Array.isArray(object[keyName])) {
+  } else if (Array.isArray(object[keyName])) {
     objectKeyType = 'array';
   }
 

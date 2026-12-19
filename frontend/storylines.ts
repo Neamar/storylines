@@ -1,4 +1,15 @@
-import type {AtomicCondition, Condition, Operation, PropositionalCondition, Resource, State, StateAccess, StoryBundle, StoryEvent, Value} from '../types.ts';
+import type {
+  AtomicCondition,
+  Condition,
+  Operation,
+  PropositionalCondition,
+  Resource,
+  State,
+  StateAccess,
+  StoryBundle,
+  StoryEvent,
+  Value,
+} from '../types.ts';
 
 export type RespondToEvent = (action: string) => void;
 
@@ -17,7 +28,7 @@ interface ResolvedPath {
 type Container = Record<string, unknown>;
 
 function assertNever(value: never, message: string): never {
-  throw new Error(message + ' ' + String(value));
+  throw new Error(`${message} ${String(value)}`);
 }
 
 export default class Storylines {
@@ -45,7 +56,7 @@ export default class Storylines {
 
     (['displayEvent', 'displayResources'] as const).forEach((k) => {
       if (!callbacks[k]) {
-        throw new Error('Missing required callback: ' + k);
+        throw new Error(`Missing required callback: ${k}`);
       }
     });
 
@@ -78,11 +89,11 @@ export default class Storylines {
   }
 
   /**
-  * Return all events currently matching the Reader's state
-  * on triggerType ('soft' or 'hard') only.
-  */
+   * Return all events currently matching the Reader's state
+   * on triggerType ('soft' or 'hard') only.
+   */
   listAvailableEvents(triggerType: 'hard' | 'soft'): StoryEvent[] {
-    return this.events.filter(e => {
+    return this.events.filter((e) => {
       const trigger = e.triggers?.[triggerType];
       // Discard if event doesn't have any triggers of this type
       if (!trigger) {
@@ -119,7 +130,7 @@ export default class Storylines {
     const weight = (e: StoryEvent) => e.triggers.soft!.weight;
     const sum = events.reduce((sum, e) => sum + weight(e), 0);
     let number = Math.floor(sum * this.random());
-    return events.find(event => {
+    return events.find((event) => {
       if (number < weight(event)) {
         return true;
       }
@@ -145,7 +156,7 @@ export default class Storylines {
     this.log('Matching hard events: ', hardEvents);
     if (hardEvents.length > 0) {
       // Highest weight wins; on ties, the first event (in storyline/event order)
-      const best = hardEvents.reduce((best, e) => e.triggers.hard!.weight > best.triggers.hard!.weight ? e : best);
+      const best = hardEvents.reduce((best, e) => (e.triggers.hard!.weight > best.triggers.hard!.weight ? e : best));
       this.moveToEvent(best);
       return;
     }
@@ -174,7 +185,7 @@ export default class Storylines {
 
     this.applyOperations(event.on_display);
 
-    const actions = Object.keys(event.actions || {}).filter(a => {
+    const actions = Object.keys(event.actions || {}).filter((a) => {
       const actionData = event.actions![a];
       if (!actionData.condition) {
         return true;
@@ -191,7 +202,7 @@ export default class Storylines {
    */
   respondToEvent(action: string): void {
     const event = this.currentEvent;
-    if (!event || !event.actions || !(action in event.actions)) {
+    if (!event?.actions || !(action in event.actions)) {
       throw new Error(`Action ${action} is not available in event ${event?.event}`);
     }
 
@@ -202,8 +213,8 @@ export default class Storylines {
   }
 
   /**
-  * Evaluate specified condition
-  */
+   * Evaluate specified condition
+   */
   testCondition(condition: Condition): boolean {
     switch (condition._type) {
       case 'atomic_condition':
@@ -218,9 +229,9 @@ export default class Storylines {
   }
 
   /**
-  * Test the specified condition, which can use the state,
-  * and returns a boolean.
-  */
+   * Test the specified condition, which can use the state,
+   * and returns a boolean.
+   */
   testAtomicCondition(condition: AtomicCondition): boolean {
     // Comparisons on mixed types are intentionally loose, as in plain JavaScript
     const lhs = this.resolveValue(condition.lhs) as number;
@@ -262,14 +273,14 @@ export default class Storylines {
   }
 
   /**
-  * Test the specified proposition (atomic conditions with logical connectors such as AND or OR)
-  */
+   * Test the specified proposition (atomic conditions with logical connectors such as AND or OR)
+   */
   testPropositionalCondition(condition: PropositionalCondition): boolean {
     switch (condition.boolean_operator) {
       case 'AND':
-        return condition.conditions.every(c => this.testCondition(c));
+        return condition.conditions.every((c) => this.testCondition(c));
       case 'OR':
-        return condition.conditions.some(c => this.testCondition(c));
+        return condition.conditions.some((c) => this.testCondition(c));
       default:
         return assertNever(condition.boolean_operator, 'Invalid boolean operator');
     }
@@ -279,7 +290,9 @@ export default class Storylines {
    * Apply an array of operations to update the Reader's state
    */
   applyOperations(operations: Operation[]): void {
-    operations.forEach(o => this.applyOperation(o));
+    for (const o of operations) {
+      this.applyOperation(o);
+    }
     this.updateResourcesUI();
   }
 
@@ -290,7 +303,7 @@ export default class Storylines {
     const lhs = this.resolveStatePath(operation.lhs, true);
 
     if (lhs.missingOnLastLevel && operation.operator !== '=' && operation.operator !== '||=') {
-      throw new Error('Can\'t apply compound operator on undefined (' + JSON.stringify(operation) + ')');
+      throw new Error(`Can't apply compound operator on undefined (${JSON.stringify(operation)})`);
     }
 
     // Arithmetic on mixed types is intentionally loose, as in plain JavaScript
@@ -327,8 +340,7 @@ export default class Storylines {
         }
         if (operation.operator === 'APPEND TO') {
           list.push(rhs);
-        }
-        else if (list.includes(rhs)) {
+        } else if (list.includes(rhs)) {
           list.splice(list.indexOf(rhs), 1);
         }
         break;
@@ -368,7 +380,7 @@ export default class Storylines {
    */
   resolveStatePath(statePath: StateAccess, throwOnMissing = false): ResolvedPath {
     if (!this.isStateAccess(statePath)) {
-      throw new Error('Must be a state access! ' + statePath);
+      throw new Error(`Must be a state access! ${statePath}`);
     }
 
     const stateAccess = statePath.data;
@@ -381,7 +393,7 @@ export default class Storylines {
       const isContainer = value !== null && typeof value === 'object';
       if (!isContainer || !(path in value)) {
         if (throwOnMissing) {
-          throw new Error('Trying to access non-existing path in state: ' + statePath.data.join('.'));
+          throw new Error(`Trying to access non-existing path in state: ${statePath.data.join('.')}`);
         }
         return {
           parent: isContainer ? value : {},
@@ -407,7 +419,7 @@ export default class Storylines {
   }
 
   getEventSlug(event: StoryEvent): string {
-    return event.storyline + '/' + event.event;
+    return `${event.storyline}/${event.event}`;
   }
 
   log(...args: unknown[]): void {
@@ -417,8 +429,8 @@ export default class Storylines {
   }
 
   /**
-  * Extracted to its own function for easy mocking
-  */
+   * Extracted to its own function for easy mocking
+   */
   random(): number {
     return Math.random();
   }

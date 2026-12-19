@@ -1,10 +1,10 @@
 // Shape of a compiled story bundle: produced by backend/, consumed by frontend/.
 
 export const CONDITION_OPERATORS = ['==', '!=', '>', '<', '>=', '<=', 'IN', 'NOT IN'] as const;
-export type ConditionOperator = typeof CONDITION_OPERATORS[number];
+export type ConditionOperator = (typeof CONDITION_OPERATORS)[number];
 
 export const OPERATION_OPERATORS = ['=', '+=', '-=', '*=', '/=', '%=', '||=', 'APPEND TO', 'REMOVE FROM'] as const;
-export type OperationOperator = typeof OPERATION_OPERATORS[number];
+export type OperationOperator = (typeof OPERATION_OPERATORS)[number];
 
 export interface StateAccess {
   _type: 'state';
@@ -55,7 +55,7 @@ export interface StoryEvent {
   description: string;
   repeatable: boolean;
   on_display: Operation[];
-  triggers: {hard?: Trigger, soft?: Trigger};
+  triggers: {hard?: Trigger; soft?: Trigger};
   actions?: Record<string, Action>;
 }
 

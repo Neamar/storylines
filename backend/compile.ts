@@ -14,8 +14,7 @@ export function compileStoryToFile(storyPath: string, outputPath?: string): void
   const bundle = compileStory(storyPath);
   if (!outputPath) {
     console.log(JSON.stringify(bundle));
-  }
-  else {
+  } else {
     fs.writeFileSync(outputPath, JSON.stringify(bundle, null, 2));
   }
 }

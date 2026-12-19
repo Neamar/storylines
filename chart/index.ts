@@ -1,5 +1,5 @@
-import fs from 'node:fs';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import Storyline from '../frontend/storylines.ts';
 import type {State, StoryBundle} from '../types.ts';
 
@@ -21,27 +21,30 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
   const story: StoryBundle = JSON.parse(fs.readFileSync(storyPath).toString());
   let currentActions: string[] = [];
   const callbacks = {
-    displayEvent: function(_event: string, actions: string[]) {
+    displayEvent: (_event: string, actions: string[]) => {
       currentActions = actions;
     },
-    displayResources: function() {}
+    displayResources: () => {},
   };
   const storyline = new Storyline(story, callbacks);
   storyline.start();
 
-
   function serializeState(state: State): string {
     return JSON.stringify(state);
   }
-
 
   function deserializeState(serializedState: string): State {
     return JSON.parse(serializedState);
   }
 
   console.log('Exploring storylines...');
-  function walkTree(serializedState: string, chainOfEvents: string[], depth: number, leftProgress: number, rightProgress: number): void {
-
+  function walkTree(
+    serializedState: string,
+    chainOfEvents: string[],
+    depth: number,
+    leftProgress: number,
+    rightProgress: number,
+  ): void {
     const actionsAtThisPoint = currentActions;
 
     const currentEvent = storyline.currentEvent!;
@@ -68,13 +71,14 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
     // Add the current state to known states
     states.add(stateHash);
 
-    actionsAtThisPoint.forEach(function(action, index) {
+    actionsAtThisPoint.forEach((action, index) => {
       // Reset state
       storyline.state = deserializeState(serializedState);
       storyline.currentEvent = currentEvent;
 
-      const progressPercentage = leftProgress + (rightProgress - leftProgress) / actionsAtThisPoint.length * index;
-      const nextProgressPercentage = leftProgress + (rightProgress - leftProgress) / actionsAtThisPoint.length * (index + 1);
+      const progressPercentage = leftProgress + ((rightProgress - leftProgress) / actionsAtThisPoint.length) * index;
+      const nextProgressPercentage =
+        leftProgress + ((rightProgress - leftProgress) / actionsAtThisPoint.length) * (index + 1);
       if (verbose) {
         console.log(`${' '.repeat(depth * 2)}"${action}" on ${currentEventSlug} (${progressPercentage}%)`);
       }
@@ -92,10 +96,8 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
     });
   }
 
-
   const chainOfEvents: string[] = [];
   const originalSerializedState = serializeState(storyline.state);
-
 
   // Walk all the paths!
   walkTree(originalSerializedState, chainOfEvents, 0, 0, 100);
@@ -106,18 +108,17 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
   states.clear();
 
   // Transform the stories (currently, stringified) to a structure that can be dealt with easily
-  const allStories = Array.from(stories).map(s => s.split(','));
+  const allStories = Array.from(stories).map((s) => s.split(','));
 
   // Free up stories set, we won't need it anymore
   stories.clear();
 
-  const allStorylines = new Set(storyline.events.map(event => event.storyline));
+  const allStorylines = new Set(storyline.events.map((event) => event.storyline));
   if (rawPath) {
     if (totalStories < 1000000) {
       console.log('Writing raw stories');
       fs.writeFileSync(rawPath, JSON.stringify(allStories, null, 2));
-    }
-    else {
+    } else {
       console.log('Storyline is too big, not writing raw stories');
     }
   }
@@ -128,17 +129,17 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
       isExitPoint: false,
       isFinal: false,
       direct: new Set(),
-      indirect: new Set()
+      indirect: new Set(),
     };
   }
 
   function buildRelationsWithinStoryline(storyline: string): Record<string, Node> {
     const relations: Record<string, Node> = {};
-    const storylinePrefix = storyline + '/';
-    allStories.forEach(function(story) {
+    const storylinePrefix = `${storyline}/`;
+    allStories.forEach((story) => {
       let lastKnownEventInStoryline: string | null = null;
       let lastEventWasInStoryline = false;
-      story.forEach(function(event) {
+      story.forEach((event) => {
         if (event.startsWith(storylinePrefix)) {
           if (!lastKnownEventInStoryline) {
             // Initial event
@@ -158,14 +159,12 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
 
           if (lastEventWasInStoryline) {
             relations[lastKnownEventInStoryline].direct.add(event);
-          }
-          else {
+          } else {
             relations[lastKnownEventInStoryline].indirect.add(event);
           }
           lastKnownEventInStoryline = event;
           lastEventWasInStoryline = true;
-        }
-        else {
+        } else {
           lastEventWasInStoryline = false;
         }
       });
@@ -190,7 +189,6 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
         relations[lastEvent].isFinal = true;
         relations[lastEvent].isExitPoint = true;
       }
-
     });
     return relations;
   }
@@ -198,14 +196,14 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
   console.log('And building graph.');
 
   let graph = 'digraph G {';
-  allStorylines.forEach(function(storyline) {
+  allStorylines.forEach((storyline) => {
     graph += `\nsubgraph cluster_${storyline} {\n
     style=filled;
     color=lightgrey;
     node [style=filled,color=black,shape=box,fillcolor=white];
     label = "${storyline}";\n`;
     const relations = buildRelationsWithinStoryline(storyline);
-    Object.keys(relations).forEach(function(from) {
+    Object.keys(relations).forEach((from) => {
       if (relations[from].isEntryPoint || relations[from].isExitPoint || relations[from].isFinal) {
         const attributes = ['filled'];
         let color = 'black';
@@ -222,14 +220,14 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
         graph += `    "${from}" [style="${attributes.join(',')}",color=${color}]\n`;
       }
 
-      Array.from(relations[from].direct).forEach(function(to) {
+      Array.from(relations[from].direct).forEach((to) => {
         // Skip direct edges that are sometimes indirect
         if (!relations[from].indirect.has(to)) {
           graph += `    "${from}" -> "${to}"\n`;
         }
       });
 
-      Array.from(relations[from].indirect).forEach(function(to) {
+      Array.from(relations[from].indirect).forEach((to) => {
         graph += `    "${from}" -> "${to}" [style="dashed"];\n`;
       });
     });
@@ -238,11 +236,9 @@ export default function chart(storyPath: string, rawPath?: string, dotPath?: str
 
   graph += '}';
 
-
   if (dotPath) {
     fs.writeFileSync(dotPath, graph);
-  }
-  else {
+  } else {
     console.log(graph);
   }
 

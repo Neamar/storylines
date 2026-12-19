@@ -1,11 +1,10 @@
-import {describe, it, expect} from 'vitest';
+import {describe, expect, it} from 'vitest';
 import * as config from '../config.ts';
-
 
 describe('config file', () => {
   describe('readStoryConfig()', () => {
     it('should read config from disk', () => {
-      var r = config.readStoryConfig(import.meta.dirname + '/mocks', 'storyline.config.yml');
+      var r = config.readStoryConfig(`${import.meta.dirname}/mocks`, 'storyline.config.yml');
 
       expect(r).toContain('version');
       expect(r).toContain('multiline');
@@ -13,7 +12,7 @@ describe('config file', () => {
     });
   });
 
-  describe('buildStoryConfig()', function() {
+  describe('buildStoryConfig()', () => {
     it('should fail on invalid config', () => {
       expect(() => config.buildStoryConfig('FAKE')).toThrow(/valid FrontMatter/);
     });
@@ -30,7 +29,7 @@ TEST
     });
   });
 
-  describe('validateConfig()', function() {
+  describe('validateConfig()', () => {
     function getBasicConfig() {
       return {version: 1, locale: 'en_GB', story_title: 'TEST', story_description: 'TEST', resources: {}};
     }
@@ -40,7 +39,9 @@ TEST
     });
 
     it('should ensure version is a number', () => {
-      expect(() => config.validateConfig({version: 'this should throw an error'})).toThrow(/version should be of type 'number', not/i);
+      expect(() => config.validateConfig({version: 'this should throw an error'})).toThrow(
+        /version should be of type 'number', not/i,
+      );
     });
 
     it('should ensure version is supported', () => {
@@ -57,23 +58,39 @@ TEST
     });
 
     it('should ensure story_title is a string', () => {
-      expect(() => config.validateConfig({version: 1, locale: 'en_GB', story_title: 1})).toThrow(/story_title should be of type 'string', not/i);
+      expect(() => config.validateConfig({version: 1, locale: 'en_GB', story_title: 1})).toThrow(
+        /story_title should be of type 'string', not/i,
+      );
     });
 
     it('should ensure story_description is present', () => {
-      expect(() => config.validateConfig({version: 1, locale: 'en_GB', story_title: 'TEST'})).toThrow(/Missing story description/i);
+      expect(() => config.validateConfig({version: 1, locale: 'en_GB', story_title: 'TEST'})).toThrow(
+        /Missing story description/i,
+      );
     });
 
     it('should ensure story_description is a string', () => {
-      expect(() => config.validateConfig({version: 1, locale: 'en_GB', story_title: 'TEST', story_description: 1})).toThrow(/story_description should be of type 'string', not/i);
+      expect(() =>
+        config.validateConfig({version: 1, locale: 'en_GB', story_title: 'TEST', story_description: 1}),
+      ).toThrow(/story_description should be of type 'string', not/i);
     });
 
     it('should ensure resources is present (can be empty)', () => {
-      expect(() => config.validateConfig({version: 1, locale: 'en_GB', story_title: 'TEST', story_description: 'TEST'})).toThrow(/Missing resources definition/i);
+      expect(() =>
+        config.validateConfig({version: 1, locale: 'en_GB', story_title: 'TEST', story_description: 'TEST'}),
+      ).toThrow(/Missing resources definition/i);
     });
 
     it('should ensure resources is an object', () => {
-      expect(() => config.validateConfig({version: 1, locale: 'en_GB', story_title: 'TEST', story_description: 'TEST', resources: 'this should throw an error'})).toThrow(/resources should be of type 'object', not/i);
+      expect(() =>
+        config.validateConfig({
+          version: 1,
+          locale: 'en_GB',
+          story_title: 'TEST',
+          story_description: 'TEST',
+          resources: 'this should throw an error',
+        }),
+      ).toThrow(/resources should be of type 'object', not/i);
     });
 
     it('should work with the most basic config', () => {
@@ -99,7 +116,7 @@ TEST
     it('should ensure resources have a format', () => {
       var c = getBasicConfig();
       c.resources.resource1 = {
-        description: 'TEST'
+        description: 'TEST',
       };
       expect(() => config.validateConfig(c)).toThrow(/Missing resource format/i);
     });
@@ -108,7 +125,7 @@ TEST
       var c = getBasicConfig();
       c.resources.resource1 = {
         description: 'TEST',
-        format: 'INVALID'
+        format: 'INVALID',
       };
       expect(() => config.validateConfig(c)).toThrow(/Invalid resource format; must contain a %s/i);
     });
@@ -117,7 +134,7 @@ TEST
       var c = getBasicConfig();
       c.resources.resource1 = {
         description: 'TEST',
-        format: '%s'
+        format: '%s',
       };
       expect(() => config.validateConfig(c)).toThrow(/Missing resource display_name/i);
     });
@@ -127,7 +144,7 @@ TEST
       c.resources.resource1 = {
         description: 'TEST',
         format: '%s',
-        display_name: 'TEST'
+        display_name: 'TEST',
       };
       expect(() => config.validateConfig(c)).toThrow(/Missing resource default value/i);
     });
@@ -138,15 +155,15 @@ TEST
         description: 'TEST',
         format: '%s',
         display_name: 'TEST',
-        default: 2
+        default: 2,
       };
       expect(config.validateConfig(c)).toEqual(c);
     });
   });
 
-  describe('getConfig()', function() {
+  describe('getConfig()', () => {
     it('should read and parse config from disk', () => {
-      expect(config.getConfig(import.meta.dirname + '/mocks', 'storyline.config.yml')).toEqual({
+      expect(config.getConfig(`${import.meta.dirname}/mocks`, 'storyline.config.yml')).toEqual({
         version: 1,
         locale: 'en_GB',
         story_title: 'Title for your story',
@@ -156,17 +173,16 @@ TEST
             description: 'Resource description',
             format: '%s',
             display_name: 'Resource 1',
-            default: 100
+            default: 100,
           },
           resource2: {
             description: 'Resource description',
             format: '%s¥',
             display_name: 'Resource 2',
-            default: 'ABC'
-          }
-        }
+            default: 'ABC',
+          },
+        },
       });
     });
   });
-
 });

@@ -12,7 +12,6 @@ export function readStoryConfig(storyPath: string, storyConfigFile: string): str
   return fs.readFileSync(`${storyPath}/${storyConfigFile}`).toString();
 }
 
-
 /**
  * Build story config from YML file
  * @param configContent raw file content
@@ -48,7 +47,6 @@ function validateResource(resource: Record<string, unknown>): void {
   helpers.validateKeyType(resource, 'default', null, 'Missing resource default value');
 }
 
-
 /**
  * Ensure content is correct
  * @throws on invalid config
@@ -57,7 +55,9 @@ export function validateConfig(config: Record<string, unknown>): StoryConfig {
   helpers.validateKeyType(config, 'version', 'number', 'Missing version number');
 
   if (!SUPPORTED_VERSIONS.includes(config.version as number)) {
-    throw new Error(`Unsupported version. Version should be one of ${SUPPORTED_VERSIONS.join()}, not ${config.version}`);
+    throw new Error(
+      `Unsupported version. Version should be one of ${SUPPORTED_VERSIONS.join()}, not ${config.version}`,
+    );
   }
 
   helpers.validateKeyType(config, 'locale', 'string', 'Missing story locale.');
@@ -66,7 +66,7 @@ export function validateConfig(config: Record<string, unknown>): StoryConfig {
   helpers.validateKeyType(config, 'resources', 'object', 'Missing resources definition.');
 
   const resources = config.resources as Record<string, Record<string, unknown>>;
-  const badSlugs = Object.keys(resources).filter(resource => !helpers.isSlug(resource));
+  const badSlugs = Object.keys(resources).filter((resource) => !helpers.isSlug(resource));
   if (badSlugs.length > 0) {
     throw new Error(`Invalid resource slug: '${badSlugs.join()}'`);
   }
@@ -74,7 +74,6 @@ export function validateConfig(config: Record<string, unknown>): StoryConfig {
 
   return config as unknown as StoryConfig & {resources: Record<string, Resource>};
 }
-
 
 /**
  * Retrieve the config for a given story

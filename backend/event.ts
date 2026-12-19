@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import {marked} from 'marked';
 import type {Action, Operation, StoryConfig, StoryEvent, Trigger} from '../types.ts';
-import * as helpers from './helpers.ts';
-import {parseCondition, parseOperation} from './expressions.ts';
 import type {ParseContext} from './expressions.ts';
+import {parseCondition, parseOperation} from './expressions.ts';
+import * as helpers from './helpers.ts';
 
 const TRIGGER_TYPES = ['hard', 'soft'] as const;
 
@@ -19,13 +19,17 @@ export function readEvent(storyPath: string, storylineSlug: string, eventSlug: s
   return fs.readFileSync(`${storyPath}/${storylineSlug}/${eventSlug}.md`).toString();
 }
 
-
 /**
  * Build event from YML file
  * @param eventContent raw file content
  * @return event object, not validated yet
  */
-export function buildEvent(eventContent: string, storylineSlug: string, eventSlug: string, storyConfig: Pick<StoryConfig, 'locale'>): RawEvent {
+export function buildEvent(
+  eventContent: string,
+  storylineSlug: string,
+  eventSlug: string,
+  storyConfig: Pick<StoryConfig, 'locale'>,
+): RawEvent {
   if (!helpers.frontMatter.test(eventContent)) {
     throw new Error('Event must be a valid FrontMatter file.');
   }
@@ -56,15 +60,13 @@ export function buildEvent(eventContent: string, storylineSlug: string, eventSlu
   return event;
 }
 
-
 function validateTrigger(trigger: RawObject): void {
   helpers.validateKeyType(trigger, 'condition', 'string', 'Triggers must include condition');
   helpers.validateKeyType(trigger, 'weight', 'number', null);
 }
 
-
 function validateTriggers(triggersObject: RawObject | undefined): void {
-  Object.keys(triggersObject || {}).forEach(key => {
+  Object.keys(triggersObject || {}).forEach((key) => {
     if (!(TRIGGER_TYPES as readonly string[]).includes(key)) {
       throw new Error(`Triggers cannot be '${key}'. Possible types are: ${TRIGGER_TYPES.join(', ')}`);
     }
@@ -72,9 +74,8 @@ function validateTriggers(triggersObject: RawObject | undefined): void {
   });
 }
 
-
 function validateActions(actionsObject: RawObject): void {
-  Object.keys(actionsObject).forEach(key => {
+  Object.keys(actionsObject).forEach((key) => {
     const action = actionsObject[key] as RawObject | null;
     // An empty action is valid: it has no effect, and lets the engine pick the next event
     if (action === null) {
@@ -86,7 +87,6 @@ function validateActions(actionsObject: RawObject): void {
   });
 }
 
-
 /**
  * Ensure content is correct
  * @throws on invalid event
@@ -97,7 +97,12 @@ export function validateEvent(eventObject: RawEvent): RawEvent {
   helpers.validateKeyType(eventObject, 'description', 'string', 'Missing event description');
   helpers.validateKeyType(eventObject, 'repeatable', 'boolean', null);
 
-  helpers.validateKeyType(eventObject, 'triggers', 'object', 'Missing triggers: an event needs a hard or soft trigger to ever be displayed');
+  helpers.validateKeyType(
+    eventObject,
+    'triggers',
+    'object',
+    'Missing triggers: an event needs a hard or soft trigger to ever be displayed',
+  );
   validateTriggers(eventObject.triggers as RawObject);
   if (Object.keys(eventObject.triggers as RawObject).length === 0) {
     throw new Error('Missing triggers: an event needs a hard or soft trigger to ever be displayed');
@@ -112,7 +117,6 @@ export function validateEvent(eventObject: RawEvent): RawEvent {
   return eventObject;
 }
 
-
 function parseTrigger(triggerObject: RawObject, context: ParseContext): Trigger {
   validateTrigger(triggerObject);
   return {
@@ -122,11 +126,9 @@ function parseTrigger(triggerObject: RawObject, context: ParseContext): Trigger 
   };
 }
 
-
 function parseOperations(operations: unknown, context: ParseContext): Operation[] {
-  return ((operations || []) as unknown[]).map(o => parseOperation(o, context));
+  return ((operations || []) as unknown[]).map((o) => parseOperation(o, context));
 }
-
 
 function parseAction(actionObject: RawObject | null, context: ParseContext): Action {
   // actionObject can be null: action has no effect, but this will let the engine choose a new event with a soft condition
@@ -136,7 +138,6 @@ function parseAction(actionObject: RawObject | null, context: ParseContext): Act
   }
   return action;
 }
-
 
 /**
  * Parse content (condition and operations)
@@ -148,7 +149,7 @@ export function parseEvent(eventObject: RawEvent): StoryEvent {
   const rawTriggers = eventObject.triggers as RawObject | undefined;
   validateTriggers(rawTriggers);
   const triggers: StoryEvent['triggers'] = {};
-  TRIGGER_TYPES.forEach(type => {
+  TRIGGER_TYPES.forEach((type) => {
     if (rawTriggers?.[type]) {
       triggers[type] = parseTrigger(rawTriggers[type] as RawObject, context);
     }
@@ -163,22 +164,27 @@ export function parseEvent(eventObject: RawEvent): StoryEvent {
   }
   if (eventObject.actions) {
     const rawActions = eventObject.actions as Record<string, RawObject | null>;
-    event.actions = Object.fromEntries(Object.keys(rawActions).map(name => [name, parseAction(rawActions[name], context)]));
+    event.actions = Object.fromEntries(
+      Object.keys(rawActions).map((name) => [name, parseAction(rawActions[name], context)]),
+    );
   }
   return event;
 }
-
 
 /**
  * Retrieve the event for a given story in a given storyline
  * @return a complete event
  */
-export function getEvent(storyPath: string, storylineSlug: string, eventSlug: string, storyConfig: Pick<StoryConfig, 'locale'>): StoryEvent {
+export function getEvent(
+  storyPath: string,
+  storylineSlug: string,
+  eventSlug: string,
+  storyConfig: Pick<StoryConfig, 'locale'>,
+): StoryEvent {
   try {
     const eventContent = readEvent(storyPath, storylineSlug, eventSlug);
     return parseEvent(validateEvent(buildEvent(eventContent, storylineSlug, eventSlug, storyConfig)));
-  }
-  catch (e) {
+  } catch (e) {
     (e as Error).message = `${storylineSlug}/${eventSlug}: ${(e as Error).message}`;
     throw e;
   }

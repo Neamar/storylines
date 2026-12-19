@@ -22,7 +22,7 @@ Add the engine to your story folder (`npm install --save-dev storylines`), then:
 Requires Node 20 or later.
 
 * `npm test` runs the tests
-* `npm run typecheck` and `npm run lint` check the code
+* `npm run typecheck` and `npm run lint` check the code, `npm run format` fixes formatting and simple lint issues
 * `npm run build` compiles the TypeScript to `dist/`, which is what gets published
 * `npm run local -- path/to/story` runs a story with the engine from this folder
 

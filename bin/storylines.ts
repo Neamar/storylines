@@ -20,8 +20,7 @@ function runLocal(storyPath: string, port: number): void {
     try {
       story = compileStory(storyPath);
       console.log(`${new Date().toLocaleTimeString()} Story compiled (${story.events.length} events)`);
-    }
-    catch (e) {
+    } catch (e) {
       console.error(`${new Date().toLocaleTimeString()} Compilation failed: ${(e as Error).message}`);
     }
   }
@@ -45,9 +44,7 @@ function runLocal(storyPath: string, port: number): void {
 }
 
 const program = new Command();
-program
-  .name('storylines')
-  .version(version);
+program.name('storylines').version(version);
 
 program
   .command('compile <story> [output]')
@@ -58,7 +55,9 @@ program
   .command('chart <story> [raw] [dot]')
   .description('chart all possible options and write to raw and dot (graphviz) files')
   .option('-v, --verbose', 'Verbose output')
-  .action((story: string, raw: string | undefined, dot: string | undefined, options: {verbose?: boolean}) => chart(story, raw, dot, options.verbose));
+  .action((story: string, raw: string | undefined, dot: string | undefined, options: {verbose?: boolean}) =>
+    chart(story, raw, dot, options.verbose),
+  );
 
 program
   .command('local <story>')

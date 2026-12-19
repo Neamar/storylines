@@ -2,40 +2,59 @@
 //   condition: sl.has_church AND (r.gold > 100 OR NOT "Olrik" IN g.officers)
 //   operations: - r.gold -= 10
 
+import type {
+  AtomicCondition,
+  Condition,
+  ConditionOperator,
+  Operation,
+  OperationOperator,
+  StateAccess,
+  Value,
+} from '../types.ts';
 import {CONDITION_OPERATORS, OPERATION_OPERATORS} from '../types.ts';
-import type {AtomicCondition, Condition, ConditionOperator, Operation, OperationOperator, StateAccess, Value} from '../types.ts';
 
 export interface ParseContext {
   storyline?: string;
 }
 
 type Token =
-  | {type: 'value', value: Value}
-  | {type: 'op', value: string}
-  | {type: 'keyword', value: string}
-  | {type: 'punct', value: string};
+  | {type: 'value'; value: Value}
+  | {type: 'op'; value: string}
+  | {type: 'keyword'; value: string}
+  | {type: 'punct'; value: string};
 
-const FIRST_LEVELS: Record<string, string> = {global: 'global', g: 'global', resources: 'resources', r: 'resources', storylines: 'storylines', s: 'storylines'};
+const FIRST_LEVELS: Record<string, string> = {
+  global: 'global',
+  g: 'global',
+  resources: 'resources',
+  r: 'resources',
+  storylines: 'storylines',
+  s: 'storylines',
+};
 const KEYWORDS = ['AND', 'OR', 'NOT', 'IN', 'APPEND', 'TO', 'REMOVE', 'FROM'];
 const TRUE_WORDS = ['true', 'True', 'TRUE'];
 const FALSE_WORDS = ['false', 'False', 'FALSE'];
 const NULL_WORDS = ['null', 'Null', 'NULL', 'none', 'None', 'NONE'];
 const SEGMENT_REGEX = /^([a-z][a-z0-9_]*|[0-9]+)$/;
 
-const TOKEN_REGEX = new RegExp([
-  /(?<space>\s+)/,
-  /(?<string>'[^']*'|"[^"]*")/,
-  /(?<number>-?\d+(?:\.\d+)?)(?![\w.])/,
-  /(?<op>\|\|=|==|!=|>=|<=|\+=|-=|\*=|\/=|%=|=|>|<)/,
-  /(?<punct>[()[\],])/,
-  /(?<word>[A-Za-z_][\w.]*)/,
-].map(r => r.source).join('|'), 'y');
-
+const TOKEN_REGEX = new RegExp(
+  [
+    /(?<space>\s+)/,
+    /(?<string>'[^']*'|"[^"]*")/,
+    /(?<number>-?\d+(?:\.\d+)?)(?![\w.])/,
+    /(?<op>\|\|=|==|!=|>=|<=|\+=|-=|\*=|\/=|%=|=|>|<)/,
+    /(?<punct>[()[\],])/,
+    /(?<word>[A-Za-z_][\w.]*)/,
+  ]
+    .map((r) => r.source)
+    .join('|'),
+  'y',
+);
 
 function parseStateAccess(word: string, context: ParseContext): StateAccess {
   const segments = word.split('.');
   const first = segments.shift()!;
-  if (segments.length === 0 || !segments.every(s => SEGMENT_REGEX.test(s))) {
+  if (segments.length === 0 || !segments.every((s) => SEGMENT_REGEX.test(s))) {
     throw new Error(`'${word}' is not a valid state access (expected something like g.my_variable)`);
   }
   if (first === 'sl') {
@@ -50,7 +69,6 @@ function parseStateAccess(word: string, context: ParseContext): StateAccess {
   return {_type: 'state', data: [FIRST_LEVELS[first], ...segments]};
 }
 
-
 function tokenize(input: string, context: ParseContext): Token[] {
   const tokens: Token[] = [];
   TOKEN_REGEX.lastIndex = 0;
@@ -63,28 +81,21 @@ function tokenize(input: string, context: ParseContext): Token[] {
     const g = match.groups!;
     if (g.string !== undefined) {
       tokens.push({type: 'value', value: g.string.slice(1, -1)});
-    }
-    else if (g.number !== undefined) {
+    } else if (g.number !== undefined) {
       tokens.push({type: 'value', value: parseFloat(g.number)});
-    }
-    else if (g.op !== undefined) {
+    } else if (g.op !== undefined) {
       tokens.push({type: 'op', value: g.op});
-    }
-    else if (g.punct !== undefined) {
+    } else if (g.punct !== undefined) {
       tokens.push({type: 'punct', value: g.punct});
-    }
-    else if (g.word !== undefined) {
+    } else if (g.word !== undefined) {
       const word = g.word;
       if (KEYWORDS.includes(word)) {
         tokens.push({type: 'keyword', value: word});
-      }
-      else if (TRUE_WORDS.includes(word) || FALSE_WORDS.includes(word)) {
+      } else if (TRUE_WORDS.includes(word) || FALSE_WORDS.includes(word)) {
         tokens.push({type: 'value', value: TRUE_WORDS.includes(word)});
-      }
-      else if (NULL_WORDS.includes(word)) {
+      } else if (NULL_WORDS.includes(word)) {
         tokens.push({type: 'value', value: null});
-      }
-      else {
+      } else {
         tokens.push({type: 'value', value: parseStateAccess(word, context)});
       }
     }
@@ -92,14 +103,12 @@ function tokenize(input: string, context: ParseContext): Token[] {
   return tokens;
 }
 
-
 function describe(token: Token | undefined): string {
   if (!token) {
     return 'end of expression';
   }
   return token.type === 'value' ? JSON.stringify(token.value) : `'${token.value}'`;
 }
-
 
 class Parser {
   tokens: Token[];
@@ -169,7 +178,9 @@ class Parser {
       this.position++;
       conditions.push(next());
     }
-    return conditions.length === 1 ? conditions[0] : {_type: 'propositional_condition', boolean_operator: operator, conditions};
+    return conditions.length === 1
+      ? conditions[0]
+      : {_type: 'propositional_condition', boolean_operator: operator, conditions};
   }
 
   // not := 'NOT' not | '(' or ')' | comparison
@@ -194,12 +205,10 @@ class Parser {
     if (this.isAt('keyword', 'IN')) {
       operator = 'IN';
       this.position++;
-    }
-    else if (this.isAt('keyword', 'NOT') && this.isAt('keyword', 'IN', 1)) {
+    } else if (this.isAt('keyword', 'NOT') && this.isAt('keyword', 'IN', 1)) {
       operator = 'NOT IN';
       this.position += 2;
-    }
-    else if (this.peek()?.type === 'op') {
+    } else if (this.peek()?.type === 'op') {
       operator = this.peek()!.value as string;
       this.position++;
     }
@@ -214,7 +223,9 @@ class Parser {
       throw new Error("Use '==' to compare ('=' assigns a value, in operations)");
     }
     if (!(CONDITION_OPERATORS as readonly string[]).includes(operator)) {
-      throw new Error(`'${operator}' can't be used in a condition. Valid operators are: ${CONDITION_OPERATORS.join(', ')}`);
+      throw new Error(
+        `'${operator}' can't be used in a condition. Valid operators are: ${CONDITION_OPERATORS.join(', ')}`,
+      );
     }
     return {_type: 'atomic_condition', lhs, operator: operator as ConditionOperator, rhs: this.value()};
   }
@@ -225,14 +236,11 @@ class Parser {
     let operator: string;
     if (this.isAt('keyword', 'APPEND') && this.isAt('keyword', 'TO', 1)) {
       operator = 'APPEND TO';
-    }
-    else if (this.isAt('keyword', 'REMOVE') && this.isAt('keyword', 'FROM', 1)) {
+    } else if (this.isAt('keyword', 'REMOVE') && this.isAt('keyword', 'FROM', 1)) {
       operator = 'REMOVE FROM';
-    }
-    else if (this.peek()?.type === 'op') {
+    } else if (this.peek()?.type === 'op') {
       operator = this.peek()!.value as string;
-    }
-    else {
+    } else {
       throw new Error(`Expected an operator, found ${describe(this.peek())}`);
     }
     this.position += operator.includes(' ') ? 2 : 1;
@@ -241,7 +249,9 @@ class Parser {
       throw new Error("Use '=' to assign a value ('==' compares, in conditions)");
     }
     if (!(OPERATION_OPERATORS as readonly string[]).includes(operator)) {
-      throw new Error(`'${operator}' can't be used in an operation. Valid operators are: ${OPERATION_OPERATORS.join(', ')}`);
+      throw new Error(
+        `'${operator}' can't be used in an operation. Valid operators are: ${OPERATION_OPERATORS.join(', ')}`,
+      );
     }
     let rhs = this.value();
     // "item" APPEND TO g.list: the list is the target of the operation
@@ -249,12 +259,13 @@ class Parser {
       [lhs, rhs] = [rhs, lhs];
     }
     if (lhs === null || typeof lhs !== 'object' || Array.isArray(lhs)) {
-      throw new Error(`The target of an operation must be a state access (like g.my_variable), not ${JSON.stringify(lhs)}`);
+      throw new Error(
+        `The target of an operation must be a state access (like g.my_variable), not ${JSON.stringify(lhs)}`,
+      );
     }
     return {lhs, operator: operator as OperationOperator, rhs};
   }
 }
-
 
 function withExpression<T>(kind: string, input: unknown, parse: (parser: Parser) => T, context: ParseContext): T {
   if (typeof input !== 'string') {
@@ -265,18 +276,15 @@ function withExpression<T>(kind: string, input: unknown, parse: (parser: Parser)
     const result = parse(parser);
     parser.end();
     return result;
-  }
-  catch (e) {
+  } catch (e) {
     throw new Error(`Invalid ${kind.toLowerCase()} '${input}': ${(e as Error).message}`, {cause: e});
   }
 }
 
-
 export function parseCondition(input: unknown, context: ParseContext = {}): Condition {
-  return withExpression('Condition', input, p => p.or(), context);
+  return withExpression('Condition', input, (p) => p.or(), context);
 }
 
-
 export function parseOperation(input: unknown, context: ParseContext = {}): Operation {
-  return withExpression('Operation', input, p => p.operation(), context);
+  return withExpression('Operation', input, (p) => p.operation(), context);
 }

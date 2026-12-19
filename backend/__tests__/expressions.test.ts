@@ -1,4 +1,4 @@
-import {describe, it, expect} from 'vitest';
+import {describe, expect, it} from 'vitest';
 import {parseCondition, parseOperation} from '../expressions.ts';
 
 const ctx = {storyline: 'a_storyline'};
@@ -14,7 +14,9 @@ function state(...data: string[]) {
 describe('parseCondition()', () => {
   describe('values', () => {
     it('should parse strings, with either quote, containing spaces, operators or the other quote', () => {
-      expect(parseCondition('g.a == "to be or not to be"')).toEqual(atomic(state('global', 'a'), '==', 'to be or not to be'));
+      expect(parseCondition('g.a == "to be or not to be"')).toEqual(
+        atomic(state('global', 'a'), '==', 'to be or not to be'),
+      );
       expect(parseCondition("g.a == 'single'")).toEqual(atomic(state('global', 'a'), '==', 'single'));
       expect(parseCondition('g.a == "+= == AND (OR"')).toEqual(atomic(state('global', 'a'), '==', '+= == AND (OR'));
       expect(parseCondition('g.a == "it\'s"')).toEqual(atomic(state('global', 'a'), '==', "it's"));
@@ -37,20 +39,28 @@ describe('parseCondition()', () => {
 
     it('should parse arrays, including strings with commas', () => {
       expect(parseCondition('g.a == []')).toEqual(atomic(state('global', 'a'), '==', []));
-      expect(parseCondition('g.a IN ["a, b", 2, g.b]')).toEqual(atomic(state('global', 'a'), 'IN', ['a, b', 2, state('global', 'b')]));
+      expect(parseCondition('g.a IN ["a, b", 2, g.b]')).toEqual(
+        atomic(state('global', 'a'), 'IN', ['a, b', 2, state('global', 'b')]),
+      );
     });
 
     it('should expand shorthands on the first level only', () => {
-      expect(parseCondition('s.g.x == r.y')).toEqual(atomic(state('storylines', 'g', 'x'), '==', state('resources', 'y')));
+      expect(parseCondition('s.g.x == r.y')).toEqual(
+        atomic(state('storylines', 'g', 'x'), '==', state('resources', 'y')),
+      );
       expect(parseCondition('sl.x == 1', ctx)).toEqual(atomic(state('storylines', 'a_storyline', 'x'), '==', 1));
     });
 
     it('should allow index notation', () => {
-      expect(parseCondition('global.something.0 == true')).toEqual(atomic(state('global', 'something', '0'), '==', true));
+      expect(parseCondition('global.something.0 == true')).toEqual(
+        atomic(state('global', 'something', '0'), '==', true),
+      );
     });
 
     it('should reject invalid state access', () => {
-      expect(() => parseCondition('invalid.x == 1')).toThrow(/'invalid.x' must start with one of global, g, resources, r, storylines, s, sl/);
+      expect(() => parseCondition('invalid.x == 1')).toThrow(
+        /'invalid.x' must start with one of global, g, resources, r, storylines, s, sl/,
+      );
       expect(() => parseCondition('g.1test == 1')).toThrow(/not a valid state access/);
       expect(() => parseCondition('g.Test == 1')).toThrow(/not a valid state access/);
       expect(() => parseCondition('g.àcôté == 1')).toThrow(/not a valid state access/);
@@ -69,7 +79,9 @@ describe('parseCondition()', () => {
         expect(parseCondition(`g.a ${op} 1`)).toEqual(atomic(state('global', 'a'), op, 1));
       }
       expect(parseCondition('"Olrik" IN g.officers')).toEqual(atomic('Olrik', 'IN', state('global', 'officers')));
-      expect(parseCondition('"Olrik" NOT IN g.officers')).toEqual(atomic('Olrik', 'NOT IN', state('global', 'officers')));
+      expect(parseCondition('"Olrik" NOT IN g.officers')).toEqual(
+        atomic('Olrik', 'NOT IN', state('global', 'officers')),
+      );
     });
 
     it('should not need spaces around operators', () => {
@@ -77,7 +89,9 @@ describe('parseCondition()', () => {
     });
 
     it('should read a lone state access as "== true"', () => {
-      expect(parseCondition('sl.has_church', ctx)).toEqual(atomic(state('storylines', 'a_storyline', 'has_church'), '==', true));
+      expect(parseCondition('sl.has_church', ctx)).toEqual(
+        atomic(state('storylines', 'a_storyline', 'has_church'), '==', true),
+      );
     });
 
     it('should explain that = is not a comparison', () => {
@@ -108,34 +122,42 @@ describe('parseCondition()', () => {
 
     it('should parse AND and OR, AND binding tighter', () => {
       expect(parseCondition('g.a == 1 OR g.b == 2 AND g.c == 3')).toEqual({
-        _type: 'propositional_condition', boolean_operator: 'OR', conditions: [
-          a,
-          {_type: 'propositional_condition', boolean_operator: 'AND', conditions: [b, c]},
-        ],
+        _type: 'propositional_condition',
+        boolean_operator: 'OR',
+        conditions: [a, {_type: 'propositional_condition', boolean_operator: 'AND', conditions: [b, c]}],
       });
     });
 
     it('should flatten chains of the same operator', () => {
-      expect(parseCondition('g.a == 1 AND g.b == 2 AND g.c == 3')).toEqual({_type: 'propositional_condition', boolean_operator: 'AND', conditions: [a, b, c]});
+      expect(parseCondition('g.a == 1 AND g.b == 2 AND g.c == 3')).toEqual({
+        _type: 'propositional_condition',
+        boolean_operator: 'AND',
+        conditions: [a, b, c],
+      });
     });
 
     it('should honour parentheses', () => {
       expect(parseCondition('(g.a == 1 OR g.b == 2) AND g.c == 3')).toEqual({
-        _type: 'propositional_condition', boolean_operator: 'AND', conditions: [
-          {_type: 'propositional_condition', boolean_operator: 'OR', conditions: [a, b]},
-          c,
-        ],
+        _type: 'propositional_condition',
+        boolean_operator: 'AND',
+        conditions: [{_type: 'propositional_condition', boolean_operator: 'OR', conditions: [a, b]}, c],
       });
     });
 
     it('should parse NOT, binding tighter than AND', () => {
       expect(parseCondition('NOT g.a == 1 AND g.b == 2')).toEqual({
-        _type: 'propositional_condition', boolean_operator: 'AND', conditions: [{_type: 'negated_condition', condition: a}, b],
+        _type: 'propositional_condition',
+        boolean_operator: 'AND',
+        conditions: [{_type: 'negated_condition', condition: a}, b],
       });
       expect(parseCondition('NOT (g.a == 1 OR g.b == 2)')).toEqual({
-        _type: 'negated_condition', condition: {_type: 'propositional_condition', boolean_operator: 'OR', conditions: [a, b]},
+        _type: 'negated_condition',
+        condition: {_type: 'propositional_condition', boolean_operator: 'OR', conditions: [a, b]},
       });
-      expect(parseCondition('NOT g.flag')).toEqual({_type: 'negated_condition', condition: atomic(state('global', 'flag'), '==', true)});
+      expect(parseCondition('NOT g.flag')).toEqual({
+        _type: 'negated_condition',
+        condition: atomic(state('global', 'flag'), '==', true),
+      });
     });
 
     it('should reject unbalanced parentheses and dangling operators', () => {
@@ -166,7 +188,11 @@ describe('parseOperation()', () => {
   });
 
   it('should allow state access on both sides', () => {
-    expect(parseOperation('r.gold -= sl.price', ctx)).toEqual({lhs: state('resources', 'gold'), operator: '-=', rhs: state('storylines', 'a_storyline', 'price')});
+    expect(parseOperation('r.gold -= sl.price', ctx)).toEqual({
+      lhs: state('resources', 'gold'),
+      operator: '-=',
+      rhs: state('storylines', 'a_storyline', 'price'),
+    });
   });
 
   it('should handle strings containing operators', () => {
@@ -174,8 +200,16 @@ describe('parseOperation()', () => {
   });
 
   it('should target the list in APPEND TO and REMOVE FROM', () => {
-    expect(parseOperation('"First Lieutenant" APPEND TO g.officers')).toEqual({lhs: state('global', 'officers'), operator: 'APPEND TO', rhs: 'First Lieutenant'});
-    expect(parseOperation('g.x REMOVE FROM g.officers')).toEqual({lhs: state('global', 'officers'), operator: 'REMOVE FROM', rhs: state('global', 'x')});
+    expect(parseOperation('"First Lieutenant" APPEND TO g.officers')).toEqual({
+      lhs: state('global', 'officers'),
+      operator: 'APPEND TO',
+      rhs: 'First Lieutenant',
+    });
+    expect(parseOperation('g.x REMOVE FROM g.officers')).toEqual({
+      lhs: state('global', 'officers'),
+      operator: 'REMOVE FROM',
+      rhs: state('global', 'x'),
+    });
   });
 
   it('should require a state access as target', () => {
