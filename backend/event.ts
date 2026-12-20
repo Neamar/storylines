@@ -1,10 +1,9 @@
 import fs from 'node:fs';
-import {marked} from 'marked';
-import {TEMPLATE_REGEX} from '../frontend/storylines.ts';
-import type {Action, Operation, StoryConfig, StoryEvent, Trigger} from '../types.ts';
+import type {Action, Operation, StoryEvent, Trigger} from '../types.ts';
 import type {ParseContext} from './expressions.ts';
-import {parseCondition, parseOperation, parseStateAccess} from './expressions.ts';
+import {parseCondition, parseOperation} from './expressions.ts';
 import * as helpers from './helpers.ts';
+import {parseText} from './text.ts';
 
 const TRIGGER_TYPES = ['hard', 'soft'] as const;
 
@@ -25,35 +24,14 @@ export function readEvent(storyPath: string, storylineSlug: string, eventSlug: s
  * @param eventContent raw file content
  * @return event object, not validated yet
  */
-export function buildEvent(
-  eventContent: string,
-  storylineSlug: string,
-  eventSlug: string,
-  storyConfig: Pick<StoryConfig, 'locale'>,
-): RawEvent {
+export function buildEvent(eventContent: string, storylineSlug: string, eventSlug: string): RawEvent {
   if (!helpers.frontMatter.test(eventContent)) {
     throw new Error('Event must be a valid FrontMatter file.');
   }
 
   const fm = helpers.frontMatter<RawEvent>(eventContent);
   const event = fm.attributes || {};
-  let description = marked.parse(fm.body, {async: false}).trim();
-
-  // Do some automatic improvements on text
-  description = description.replace(/---/g, '&mdash;');
-  description = description.replace(/--/g, '&ndash;');
-  description = description.replace(/\.\.\./g, '&hellip;');
-
-  if (storyConfig.locale === 'fr_FR') {
-    description = description.replace(/ !/g, '&nbsp;!');
-    description = description.replace(/ \?/g, '&nbsp;?');
-    description = description.replace(/ :/g, '&nbsp;:');
-    description = description.replace(/ ;/g, '&nbsp;;');
-    description = description.replace(/ »/g, '&nbsp;»');
-    description = description.replace(/« /g, '«&nbsp;');
-  }
-
-  event.description = description;
+  event.description = fm.body.trim();
   event.event = eventSlug;
   event.storyline = storylineSlug;
   event.repeatable = event.repeatable || false;
@@ -131,16 +109,6 @@ function parseOperations(operations: unknown, context: ParseContext): Operation[
   return ((operations || []) as unknown[]).map((o) => parseOperation(o, context));
 }
 
-function parseTemplates(description: string, context: ParseContext): string {
-  return description.replace(TEMPLATE_REGEX, (template, path: string) => {
-    try {
-      return `{{${parseStateAccess(path, context).data.join('.')}}}`;
-    } catch (e) {
-      throw new Error(`Invalid template '${template}': ${(e as Error).message}`, {cause: e});
-    }
-  });
-}
-
 function parseAction(actionObject: RawObject | null, context: ParseContext): Action {
   // actionObject can be null: action has no effect, but this will let the engine choose a new event with a soft condition
   const action: Action = {...actionObject, operations: parseOperations(actionObject?.operations, context)};
@@ -168,7 +136,7 @@ export function parseEvent(eventObject: RawEvent): StoryEvent {
 
   const event = {
     ...eventObject,
-    description: parseTemplates(eventObject.description as string, context),
+    description: parseText(eventObject.description as string, context),
     on_display: parseOperations(eventObject.on_display, context),
   } as unknown as StoryEvent;
   if (rawTriggers) {
@@ -187,15 +155,10 @@ export function parseEvent(eventObject: RawEvent): StoryEvent {
  * Retrieve the event for a given story in a given storyline
  * @return a complete event
  */
-export function getEvent(
-  storyPath: string,
-  storylineSlug: string,
-  eventSlug: string,
-  storyConfig: Pick<StoryConfig, 'locale'>,
-): StoryEvent {
+export function getEvent(storyPath: string, storylineSlug: string, eventSlug: string): StoryEvent {
   try {
     const eventContent = readEvent(storyPath, storylineSlug, eventSlug);
-    return parseEvent(validateEvent(buildEvent(eventContent, storylineSlug, eventSlug, storyConfig)));
+    return parseEvent(validateEvent(buildEvent(eventContent, storylineSlug, eventSlug)));
   } catch (e) {
     (e as Error).message = `${storylineSlug}/${eventSlug}: ${(e as Error).message}`;
     throw e;

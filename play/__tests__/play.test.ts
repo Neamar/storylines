@@ -15,7 +15,7 @@ const story: StoryBundle = {
     {
       storyline: 'main',
       event: 'start',
-      description: '<p>Start</p>',
+      description: ['Start'],
       repeatable: false,
       on_display: [],
       triggers: {hard: {weight: 1, condition: parseCondition('NOT g.test == false')}},
@@ -24,7 +24,7 @@ const story: StoryBundle = {
     {
       storyline: 'main',
       event: 'end',
-      description: '<p>End</p>',
+      description: ['End'],
       repeatable: false,
       on_display: [],
       triggers: {hard: {weight: 1, condition: parseCondition('g.test == false')}},

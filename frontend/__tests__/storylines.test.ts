@@ -1035,11 +1035,61 @@ describe('Storylines', () => {
     });
   });
 
+  describe('resolveText()', () => {
+    it('should show the first branch whose condition is met, or else', () => {
+      const text = [
+        {
+          _type: 'if',
+          branches: [
+            {
+              condition: {_type: 'atomic_condition', lhs: buildState(['global', 'n']), operator: '>', rhs: 1},
+              parts: ['many'],
+            },
+            {
+              condition: {_type: 'atomic_condition', lhs: buildState(['global', 'n']), operator: '==', rhs: 1},
+              parts: ['one'],
+            },
+          ],
+          else: ['none'],
+        },
+      ];
+      stubStoryline.state.global.n = 2;
+      expect(stubStoryline.resolveText(text)).toBe('many');
+      stubStoryline.state.global.n = 1;
+      expect(stubStoryline.resolveText(text)).toBe('one');
+      stubStoryline.state.global.n = 0;
+      expect(stubStoryline.resolveText(text)).toBe('none');
+    });
+
+    it('should show nothing when no branch matches and there is no else', () => {
+      const text = [
+        'a',
+        {
+          _type: 'if',
+          branches: [{condition: {_type: 'atomic_condition', lhs: 1, operator: '==', rhs: 2}, parts: ['b']}],
+        },
+        'c',
+      ];
+      expect(stubStoryline.resolveText(text)).toBe('ac');
+    });
+  });
+
+  describe('formatText()', () => {
+    it('should render Markdown with typography', () => {
+      expect(stubStoryline.formatText('*Hello* -- you...')).toBe('<p><em>Hello</em> &ndash; you&hellip;</p>');
+    });
+
+    it('should apply locale rules', () => {
+      stubStoryline.story.locale = 'fr_FR';
+      expect(stubStoryline.formatText('« Bonjour ! »')).toBe('<p>«&nbsp;Bonjour&nbsp;!&nbsp;»</p>');
+    });
+  });
+
   describe('moveToEvent()', () => {
     it('should save event in currentEvent', () => {
       var event = {
         id: 1,
-        description: '',
+        description: [],
         on_display: [],
       };
       stubStoryline.moveToEvent(event);
@@ -1052,7 +1102,7 @@ describe('Storylines', () => {
 
       var event = {
         id: 1,
-        description: '',
+        description: [],
         on_display: [],
         actions: {
           OK: {},
@@ -1061,14 +1111,14 @@ describe('Storylines', () => {
       stubStoryline.moveToEvent(event);
 
       expect(stubStoryline.callbacks.displayEvent.mock.calls.length).toBe(1);
-      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][0]).toBe(event.description);
+      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][0]).toBe('');
       expect(stubStoryline.callbacks.displayEvent.mock.calls[0][1]).toEqual(['OK']);
     });
 
     it('should apply on_display operations', () => {
       var event = {
         id: 1,
-        description: '',
+        description: [],
         on_display: [
           {
             lhs: buildState(['global', 'on_display']),
@@ -1083,16 +1133,23 @@ describe('Storylines', () => {
       expect(stubStoryline.state).toHaveProperty('global.on_display', true);
     });
 
-    it('should replace templates with escaped state values', () => {
-      stubStoryline.state.global = {name: '<Olrik & co>', gold: 0};
+    it('should display the text resolved against the state, as HTML', () => {
+      stubStoryline.state.global = {name: '*Olrik*', gold: 0};
       stubStoryline.callbacks.displayEvent = vi.fn();
 
       stubStoryline.moveToEvent({
-        description: '<p>{{global.name}} has {{global.gold}} gold{{global.missing}}.</p>',
+        description: [
+          {_type: 'state', data: ['global', 'name']},
+          ' has ',
+          {_type: 'state', data: ['global', 'gold']},
+          ' gold',
+          {_type: 'state', data: ['global', 'missing']},
+          '...',
+        ],
         on_display: [],
       });
 
-      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][0]).toBe('<p>&lt;Olrik &amp; co&gt; has 0 gold.</p>');
+      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][0]).toBe('<p><em>Olrik</em> has 0 gold&hellip;</p>');
     });
 
     it('should filter actions depending on conditions', () => {
@@ -1102,7 +1159,7 @@ describe('Storylines', () => {
 
       var event = {
         id: 1,
-        description: '',
+        description: [],
         on_display: [],
         actions: {
           OK: {
@@ -1140,7 +1197,7 @@ describe('Storylines', () => {
         story: 'fake',
         event: `event-${id}`,
         triggers: {},
-        description: '',
+        description: [],
         on_display: [],
         operations: [],
       };

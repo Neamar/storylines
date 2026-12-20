@@ -7,7 +7,7 @@ function event(storyline: string, name: string, condition: string, actions: Reco
   return {
     storyline,
     event: name,
-    description: '',
+    description: [],
     repeatable: false,
     on_display: [],
     triggers: {hard: {weight: 1, condition: parseCondition(condition, {storyline})}},

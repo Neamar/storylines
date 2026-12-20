@@ -50,49 +50,14 @@ TEST
 `,
         'storyline_slug',
         'event_slug',
-        {locale: 'en_GB'},
       );
 
-      expect(e).toHaveProperty('description', '<p>TEST</p>');
+      expect(e).toHaveProperty('description', 'TEST');
       expect(e).toHaveProperty('event', 'event_slug');
       expect(e).toHaveProperty('storyline', 'storyline_slug');
       expect(e).toHaveProperty('triggers.soft.condition', 'g.test == true');
       expect(e).toHaveProperty('repeatable', false);
       expect(e).toHaveProperty('on_display', []);
-    });
-
-    it('should parse markdown', () => {
-      var e = event.buildEvent(
-        `---
-triggers:
-    soft:
-        condition: g.test == true
----
-*Hello...*
-`,
-        'storyline_slug',
-        'event_slug',
-        {locale: 'en_GB'},
-      );
-
-      expect(e).toHaveProperty('description', '<p><em>Hello&hellip;</em></p>');
-    });
-
-    it('should apply locale rules', () => {
-      var e = event.buildEvent(
-        `---
-triggers:
-    soft:
-        condition: g.test == true
----
-Bonjour !
-`,
-        'storyline_slug',
-        'event_slug',
-        {locale: 'fr_FR'},
-      );
-
-      expect(e).toHaveProperty('description', '<p>Bonjour&nbsp;!</p>');
     });
   });
 
@@ -284,20 +249,14 @@ Bonjour !
   });
 
   describe('parseEvent()', () => {
-    describe('Template parsing', () => {
-      it('should expand templates to full state paths', () => {
-        var e = getBasicEvent();
-        e.description = '<p>{{ g.name }} and {{sl.count}}</p>';
+    it('should parse the text', () => {
+      var e = getBasicEvent();
+      e.description = 'Hello {{ sl.name }}';
 
-        expect(event.parseEvent(e).description).toBe('<p>{{global.name}} and {{storylines.storyline_slug.count}}</p>');
-      });
-
-      it('should reject invalid templates', () => {
-        var e = getBasicEvent();
-        e.description = '<p>{{ name }}</p>';
-
-        expect(() => event.parseEvent(e)).toThrow(/Invalid template '\{\{ name \}\}'/);
-      });
+      expect(event.parseEvent(e).description).toEqual([
+        'Hello ',
+        {_type: 'state', data: ['storylines', 'storyline_slug', 'name']},
+      ]);
     });
 
     describe('Trigger parsing', () => {
@@ -310,7 +269,7 @@ Bonjour !
           },
         };
 
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expected.triggers = {
           soft: {
             condition: {
@@ -335,7 +294,7 @@ Bonjour !
           },
         };
 
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expected.triggers = {
           hard: {
             condition: {
@@ -371,7 +330,7 @@ Bonjour !
           },
         };
 
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expected.triggers = {
           hard: {
             condition: {
@@ -396,7 +355,7 @@ Bonjour !
           },
         };
 
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expected.triggers = {
           soft: {
             condition: {
@@ -428,7 +387,7 @@ Bonjour !
     describe('on_display parsing', () => {
       it('should accept missing on_display key', () => {
         var e = getBasicEvent();
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expect(event.parseEvent(e)).toEqual(expected);
       });
 
@@ -436,7 +395,7 @@ Bonjour !
         var e = getBasicEvent();
         e.on_display = ['global.something = true', 'resources.foo += 150'];
 
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expected.on_display = [
           {
             lhs: {_type: 'state', data: ['global', 'something']},
@@ -463,7 +422,7 @@ Bonjour !
           },
         };
 
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expected.actions = {
           OK: {
             operations: [
@@ -496,7 +455,7 @@ Bonjour !
           },
         };
 
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expected.actions = {
           OK: {
             operations: [
@@ -535,7 +494,7 @@ Bonjour !
           },
         };
 
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expected.actions = {
           OK: {
             operations: [
@@ -583,7 +542,7 @@ Bonjour !
     describe('repeatable parsing', () => {
       it('should accept missing repeatable key', () => {
         var e = getBasicEvent();
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expect(event.parseEvent(e)).toEqual(expected);
       });
 
@@ -598,7 +557,7 @@ Bonjour !
         var e = getBasicEvent();
         e.repeatable = true;
 
-        var expected = getBasicEvent();
+        var expected = {...getBasicEvent(), description: ['Description']};
         expected.repeatable = true;
 
         expect(event.parseEvent(e)).toEqual(expected);
@@ -608,12 +567,10 @@ Bonjour !
 
   describe('getEvent()', () => {
     it('should read and parse event from disk', () => {
-      expect(
-        event.getEvent(`${import.meta.dirname}/mocks/storylines`, 'test_storyline_1', 'event_1_1', {locale: 'en_GB'}),
-      ).toEqual({
+      expect(event.getEvent(`${import.meta.dirname}/mocks/storylines`, 'test_storyline_1', 'event_1_1')).toEqual({
         event: 'event_1_1',
         storyline: 'test_storyline_1',
-        description: '<p>Potentially multiline, markdown description of your event</p>',
+        description: ['Potentially multiline, markdown description of your event'],
         repeatable: false,
         on_display: [],
         triggers: {
