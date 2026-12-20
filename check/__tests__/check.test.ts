@@ -124,8 +124,12 @@ describe('checkStory()', () => {
     ]);
   });
 
-  it('should know about variables set by the engine', () => {
-    expect(messages(story(base, event('end', {condition: 'g.no_events_available'})))).toEqual([]);
+  it('should warn about repeatable events without trigger condition', () => {
+    const loop = event('loop', {repeatable: true});
+    delete loop.trigger.condition;
+    expect(messages(story(base, loop))).toEqual([
+      'warning main/loop: repeatable event with no operation changing its trigger condition: it may loop forever',
+    ]);
   });
 
   it('should warn about repeatable events that never change their condition', () => {

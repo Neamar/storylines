@@ -956,31 +956,19 @@ describe('Storylines', () => {
       stubStoryline.events = [];
 
       expect(() => stubStoryline.nextEvent()).toThrow(/No more events available/i);
-      expect(stubStoryline.state.global.no_events_available).toBeTruthy();
     });
 
-    it('should set no_events_available when no events are available, and search for a new event', () => {
-      stubStoryline.events = [
-        {
-          id: 1,
-          trigger: {
-            condition: {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'no_events_available']),
-              operator: '==',
-              rhs: true,
-            },
-            weight: 1,
-          },
-        },
-      ];
-
+    it('should pick a weight 0 event without condition only when nothing else matches', () => {
+      const end = {id: 0, trigger: {weight: 0}};
+      stubStoryline.events = [end, simpleMatchingEvent(1)];
       stubStoryline.moveToEvent = vi.fn();
 
       stubStoryline.nextEvent();
-      expect(stubStoryline.moveToEvent.mock.calls.length).toBe(1);
-      expect(stubStoryline.moveToEvent.mock.calls[0][0]).toBe(stubStoryline.events[0]);
-      expect(stubStoryline.state.global.no_events_available).toBeTruthy();
+      expect(stubStoryline.moveToEvent.mock.calls[0][0]).toBe(stubStoryline.events[1]);
+
+      stubStoryline.events = [end];
+      stubStoryline.nextEvent();
+      expect(stubStoryline.moveToEvent.mock.calls[1][0]).toBe(end);
     });
 
     it('should return the event with the highest weight', () => {
@@ -991,15 +979,6 @@ describe('Storylines', () => {
       stubStoryline.nextEvent();
       expect(stubStoryline.moveToEvent.mock.calls.length).toBe(1);
       expect(stubStoryline.moveToEvent.mock.calls[0][0]).toBe(stubStoryline.events[1]);
-    });
-
-    it('should not set no_events_available when events are available', () => {
-      stubStoryline.events = [simpleMatchingEvent(1)];
-
-      stubStoryline.moveToEvent = vi.fn();
-
-      stubStoryline.nextEvent();
-      expect(stubStoryline.state.global.no_events_available).toBeFalsy();
     });
 
     it('should skip events already displayed', () => {

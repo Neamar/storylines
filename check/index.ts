@@ -8,9 +8,6 @@ export interface Issue {
   message: string;
 }
 
-// Written by the engine itself
-const ENGINE_WRITES = ['global.no_events_available'];
-
 interface Access {
   path: string;
   event: string;
@@ -122,7 +119,7 @@ export function checkStory(story: StoryBundle): Issue[] {
 
   const resources = Object.keys(story.resources);
   const storylines = Object.keys(story.default_state.storylines);
-  const defaults = [...resources.map((r) => `resources.${r}`), ...ENGINE_WRITES];
+  const defaults = resources.map((r) => `resources.${r}`);
   const events = new Map(story.events.map((e) => [eventSlug(e), e]));
   const report = (level: Issue['level'], access: Access, message: (path: string) => string) =>
     issues.push({level, event: access.event, message: message(displayPath(access.path, events.get(access.event)!))});
@@ -173,7 +170,7 @@ export function checkStory(story: StoryBundle): Issue[] {
     if (!event.repeatable || !event.trigger) {
       continue;
     }
-    const conditionPaths = conditionReads(event.trigger.condition).map(pathOf);
+    const conditionPaths = event.trigger.condition ? conditionReads(event.trigger.condition).map(pathOf) : [];
     const changesCondition = eventOperations(event).some((o) => conditionPaths.some((p) => related(p, pathOf(o.lhs))));
     if (!changesCondition) {
       issues.push({
