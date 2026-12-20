@@ -35,6 +35,7 @@ actions:
         condition: r.happiness > 5
         operations:
             - r.happiness -= 2
+        text: The scouts lower their eyes and walk away.
     "[Continue]":
 ---
 
@@ -46,6 +47,7 @@ The scouts come back at dusk. One of them is missing.
 - **Triggers**: `hard` events are shown as soon as their condition is true; when several match, the highest `weight` wins. `soft` events work the same way (highest `weight` wins), but are used only when no hard event matches. Ties go to the first event in alphabetical storyline/event order. Every event needs at least one trigger.
 - **Events are shown only once**, unless `repeatable: true`.
 - **`on_display`** operations run when the event is shown; action **`operations`** run when the action is picked. An action with nothing under it (`"[Continue]":`) just moves on.
+- To show what a choice does ("The whip cracks. The men look away."), give the action a **`text`**: it is displayed after the click, before the next event. No need for a follow-up event and a flag, unless the consequence offers new choices.
 - **An event without actions ends the story.**
 - When nothing matches at all, the engine sets `g.no_events_available` and tries again: the final event is usually `storylines/end/end.md` with `condition: g.no_events_available`.
 - The text is Markdown. `--` becomes –, `...` becomes …, and for French (`fr_FR`) non-breaking spaces are added before `!?:;»` and after `«`: write plain spaces, never `&nbsp;`.

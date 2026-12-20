@@ -53,6 +53,10 @@ export function play(story: StoryBundle, options: PlayOptions): PlayResult {
       actions = a;
     },
     displayResources: () => {},
+    displayActionText: (text, next) => {
+      lines.push(htmlToText(text), '');
+      next();
+    },
   });
 
   const showEvent = () => {

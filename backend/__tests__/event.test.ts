@@ -231,6 +231,13 @@ TEST
 
         expect(() => event.validateEvent(e)).toThrow(/condition should be of type 'string', not 'boolean'/i);
       });
+
+      it('should ensure actions text is a string', () => {
+        var e = getValidEvent();
+        e.actions = {OK: {text: 12}};
+
+        expect(() => event.validateEvent(e)).toThrow(/text should be of type 'string', not 'number'/i);
+      });
     });
   });
 
@@ -255,6 +262,16 @@ TEST
 
       expect(event.parseEvent(e).description).toEqual([
         'Hello ',
+        {_type: 'state', data: ['storylines', 'storyline_slug', 'name']},
+      ]);
+    });
+
+    it('should parse the action text', () => {
+      var e = getBasicEvent();
+      e.actions = {OK: {text: 'Bye {{ sl.name }}\n'}};
+
+      expect(event.parseEvent(e).actions.OK.text).toEqual([
+        'Bye ',
         {_type: 'state', data: ['storylines', 'storyline_slug', 'name']},
       ]);
     });

@@ -141,6 +141,7 @@ actions:
     "Action name 2":
         operations:
             - [[OPERATION]]
+        text: Markdown consequence of this choice
     "Action name 3":
 repeatable: false
 ---
@@ -162,6 +163,7 @@ Here are the possible keys:
 * `actions`, an object of available actions for the *Reader*. The only time when this object can be empty is for end events, to finish the story. Each action key is the name that will be displayed. Within this key:
     - `condition`, an optional condition that has to be met for this action to be visible to the *Reader*. See "Conditions & operations" below for details.
     - `operations`, an optional list of operations that will be applied if this action is chosen. See "Conditions & operations" below for details.
+    - `text`, an optional markdown text displayed once this action is chosen, before the next event. It gets the same treatment as the description (text improvements, `{{ }}` and `{% if %}`, see "Dynamic text" below), resolved against the *State* after the action operations.
     - An action can also be left empty (`"Continue":` with nothing after it): choosing it changes nothing, and the next event is picked.
 * `repeatable`, a boolean, defaults to `false`. A non-repeatable event is guaranteed to only be displayed once to the user. Beware of repeatable events with a hard trigger: if their condition stays true, they will be displayed forever.
 

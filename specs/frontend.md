@@ -38,6 +38,8 @@ If no actions are available, see "Special case: actionless events".
 ### Resolving an event
 Upon clicking an action, the selected action operations are applied, updating the user *State*.
 
+If the action has a `text`, its templates are replaced as for a description, and the action buttons give way to a separator, this text and a single button ("Continuer" for `fr_FR`, "Next" otherwise). The engine waits for this button before moving on.
+
 If the *Current Event* is not `repeatable`, the engine records it in the *State* `viewed_events` key, so it is never picked again. Note that this key is not available from the *Events*: use an operation to set a flag if another event needs to know.
 
 The UI for *Resources* is updated.

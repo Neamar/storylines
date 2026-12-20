@@ -47,6 +47,8 @@ export interface Trigger {
 export interface Action {
   condition?: Condition;
   operations: Operation[];
+  // Shown once the action is picked, before the next event
+  text?: TextPart[];
 }
 
 // Event text: Markdown pieces, values from the state, and conditional blocks, resolved when the event is displayed

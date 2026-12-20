@@ -18,6 +18,8 @@ export type RespondToEvent = (action: string) => void;
 export interface Callbacks {
   displayEvent: (description: string, actions: string[], respondToEvent: RespondToEvent) => void;
   displayResources: (resources: Record<string, Resource>, values: Record<string, unknown>) => void;
+  // Show the text of the picked action, then call next() to move on. Without it, the text is skipped.
+  displayActionText?: (text: string, next: () => void) => void;
 }
 
 interface ResolvedPath {
@@ -237,10 +239,15 @@ export default class Storylines {
       throw new Error(`Action ${action} is not available in event ${event?.event}`);
     }
 
-    this.applyOperations(event.actions[action].operations);
+    const {operations, text} = event.actions[action];
+    this.applyOperations(operations);
 
     this.log(`Event ${event.event}: selected ${action}`, this.state);
-    this.nextEvent();
+    if (text && this.callbacks.displayActionText) {
+      this.callbacks.displayActionText(this.formatText(this.resolveText(text)), () => this.nextEvent());
+    } else {
+      this.nextEvent();
+    }
   }
 
   /**

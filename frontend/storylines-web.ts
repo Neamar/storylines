@@ -8,6 +8,18 @@ declare global {
   }
 }
 
+function createButton(label: string, onClick: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.className = 'btn btn-primary btn-lg btn-block btn-outline-primary';
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', (e) => {
+    e.preventDefault();
+    onClick();
+  });
+  return button;
+}
+
 // Display an event in the Jumbotron
 const displayEvent: Callbacks['displayEvent'] = (description, actions, respondToEvent) => {
   const jumbotron = document.createElement('div');
@@ -16,21 +28,23 @@ const displayEvent: Callbacks['displayEvent'] = (description, actions, respondTo
   text.innerHTML = description;
   const buttons = document.createElement('div');
   buttons.className = 'btn-group-vertical container';
+  buttons.append(...actions.map((action) => createButton(action, () => respondToEvent(action))));
   jumbotron.append(text, buttons);
 
-  actions.forEach((action) => {
-    const button = document.createElement('button');
-    button.className = 'btn btn-primary btn-lg btn-block btn-outline-primary';
-    button.type = 'button';
-    button.textContent = action;
-    button.addEventListener('click', (e) => {
-      e.preventDefault();
-      respondToEvent(action);
-    });
-    buttons.append(button);
-  });
-
   document.getElementById('event')!.replaceChildren(jumbotron);
+};
+
+// Replace the buttons of the current event with the text of the picked action
+const displayActionText: Callbacks['displayActionText'] = (actionText, next) => {
+  const buttons = document.querySelector('#event .btn-group-vertical')!;
+  const text = document.createElement('div');
+  text.className = 'action-text';
+  text.innerHTML = actionText;
+  const label = window.storyline.story.locale === 'fr_FR' ? 'Continuer' : 'Next';
+  const nextButtons = document.createElement('div');
+  nextButtons.className = 'btn-group-vertical container';
+  nextButtons.append(createButton(label, next));
+  buttons.replaceWith(document.createElement('hr'), text, nextButtons);
 };
 
 // Update the resources values
@@ -50,7 +64,7 @@ const displayResources: Callbacks['displayResources'] = (resourcesDefinition, re
 };
 
 function startStory(story: StoryBundle): void {
-  const storyline = new Storylines(story, {displayEvent, displayResources});
+  const storyline = new Storylines(story, {displayEvent, displayResources, displayActionText});
   storyline.verbose = true;
   window.storyline = storyline;
   storyline.start();

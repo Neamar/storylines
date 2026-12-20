@@ -57,6 +57,12 @@ describe('play()', () => {
     expect(result.ended).toBe(true);
   });
 
+  it('should print the action text before the next event', () => {
+    const start = {...story.events[0], actions: {OK: {...story.events[0].actions!.OK, text: ['Done.']}}};
+    const result = play({...story, events: [start, story.events[1]]}, {choices: [0]});
+    expect(result.transcript).toContain('> [0] OK\n\nDone.\n\n## main/end');
+  });
+
   it('should report invalid choices without losing the transcript', () => {
     const result = play(story, {choices: [3]});
     expect(result.error).toMatch(/Choice 3 doesn't exist here, valid choices are 0 to 0/);
