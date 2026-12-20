@@ -18,7 +18,7 @@ const story: StoryBundle = {
       description: ['Start'],
       repeatable: false,
       on_display: [],
-      triggers: {hard: {weight: 1, condition: parseCondition('NOT g.test == false')}},
+      trigger: {weight: 1, condition: parseCondition('NOT g.test == false')},
       actions: {OK: {operations: [parseOperation('g.test = false')]}},
     },
     {
@@ -27,7 +27,7 @@ const story: StoryBundle = {
       description: ['End'],
       repeatable: false,
       on_display: [],
-      triggers: {hard: {weight: 1, condition: parseCondition('g.test == false')}},
+      trigger: {weight: 1, condition: parseCondition('g.test == false')},
     },
   ],
 };

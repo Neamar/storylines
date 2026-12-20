@@ -13,14 +13,14 @@ describe('event file', () => {
   }
 
   function getValidEvent() {
-    return {...getBasicEvent(), triggers: {soft: {condition: 'g.test == true'}}};
+    return {...getBasicEvent(), trigger: {condition: 'g.test == true'}};
   }
 
   describe('readEvent()', () => {
     it('should read event from disk', () => {
       var r = event.readEvent(`${import.meta.dirname}/mocks/storylines`, 'test_storyline_1', 'event_1_1');
 
-      expect(r).toContain('triggers');
+      expect(r).toContain('trigger:');
       expect(r).toContain('g.test');
       expect(r).toContain('---');
     });
@@ -28,7 +28,7 @@ describe('event file', () => {
     it('should read event from disk (other storyline)', () => {
       var r = event.readEvent(`${import.meta.dirname}/mocks/storylines`, 'test_storyline_2', 'event_2_1');
 
-      expect(r).toContain('triggers');
+      expect(r).toContain('trigger:');
       expect(r).toContain('g.test');
       expect(r).toContain('---');
     });
@@ -42,9 +42,8 @@ describe('event file', () => {
     it('should transform front matter content to a JavaScript object', () => {
       var e = event.buildEvent(
         `---
-triggers:
-    soft:
-        condition: g.test == true
+trigger:
+    condition: g.test == true
 ---
 TEST
 `,
@@ -55,7 +54,7 @@ TEST
       expect(e).toHaveProperty('description', 'TEST');
       expect(e).toHaveProperty('event', 'event_slug');
       expect(e).toHaveProperty('storyline', 'storyline_slug');
-      expect(e).toHaveProperty('triggers.soft.condition', 'g.test == true');
+      expect(e).toHaveProperty('trigger.condition', 'g.test == true');
       expect(e).toHaveProperty('repeatable', false);
       expect(e).toHaveProperty('on_display', []);
     });
@@ -92,107 +91,52 @@ TEST
       expect(event.validateEvent(getValidEvent())).toEqual(getValidEvent());
     });
 
-    it('should require triggers', () => {
-      expect(() => event.validateEvent(getBasicEvent())).toThrow(/Missing triggers/i);
+    it('should require a trigger', () => {
+      expect(() => event.validateEvent(getBasicEvent())).toThrow(/Missing trigger/i);
     });
 
-    it('should require at least one trigger', () => {
-      expect(() => event.validateEvent({...getBasicEvent(), triggers: {}})).toThrow(/Missing triggers/i);
+    it('should reject the storylines 5 triggers key', () => {
+      expect(() => event.validateEvent({...getBasicEvent(), triggers: {hard: {condition: 'g.test'}}})).toThrow(
+        /'triggers' was replaced by 'trigger'/,
+      );
     });
 
     describe('Trigger validation', () => {
-      it('should ensure triggers is an object', () => {
+      it('should ensure trigger is an object', () => {
         var e = getBasicEvent();
-        e.triggers = [];
+        e.trigger = [];
 
-        expect(() => event.validateEvent(e)).toThrow(/triggers should be of type 'object', not 'array'/i);
-      });
-      it('should ensure triggers only contain hard or soft constraints', () => {
-        var e = getBasicEvent();
-        e.triggers = {
-          nonexisting: {},
-        };
-
-        expect(() => event.validateEvent(e)).toThrow(
-          /Triggers cannot be 'nonexisting'. Possible types are: hard, soft/i,
-        );
+        expect(() => event.validateEvent(e)).toThrow(/trigger should be of type 'object', not 'array'/i);
       });
 
-      it('should ensure hard triggers have a condition property', () => {
+      it('should ensure trigger has a condition property', () => {
         var e = getBasicEvent();
-        e.triggers = {
-          hard: {},
-        };
+        e.trigger = {};
 
-        expect(() => event.validateEvent(e)).toThrow(/Triggers must include condition/i);
+        expect(() => event.validateEvent(e)).toThrow(/Trigger must include condition/i);
       });
 
-      it('should ensure hard triggers weight property is numeric', () => {
+      it('should ensure trigger weight property is numeric', () => {
         var e = getBasicEvent();
-        e.triggers = {
-          hard: {
-            condition: '',
-            weight: false,
-          },
-        };
+        e.trigger = {condition: '', weight: false};
 
         expect(() => event.validateEvent(e)).toThrow(/weight should be of type 'number', not 'boolean'/i);
       });
 
-      it('should accept hard triggers weight numeric property', () => {
+      it('should accept trigger weight numeric property', () => {
         var e = getBasicEvent();
-        e.triggers = {
-          hard: {
-            condition: '',
-            weight: 15,
-          },
-        };
+        e.trigger = {condition: '', weight: 15};
 
-        expect(event.validateEvent(e)).toHaveProperty('triggers.hard.weight', 15);
-      });
-
-      it('should ensure soft triggers have a condition property', () => {
-        var e = getBasicEvent();
-        e.triggers = {
-          soft: {},
-        };
-
-        expect(() => event.validateEvent(e)).toThrow(/Triggers must include condition/i);
-      });
-
-      it('should ensure soft triggers weight property is numeric', () => {
-        var e = getBasicEvent();
-        e.triggers = {
-          soft: {
-            condition: '',
-            weight: false,
-          },
-        };
-
-        expect(() => event.validateEvent(e)).toThrow(/weight should be of type 'number', not 'boolean'/i);
-      });
-
-      it('should accept soft triggers weight numeric property', () => {
-        var e = getBasicEvent();
-        e.triggers = {
-          soft: {
-            condition: '',
-            weight: 15,
-          },
-        };
-
-        expect(event.validateEvent(e)).toHaveProperty('triggers.soft.weight', 15);
+        expect(event.validateEvent(e)).toHaveProperty('trigger.weight', 15);
       });
     });
 
     describe('Actions validation', () => {
       it('should ensure actions is an object', () => {
         var e = getBasicEvent();
-        e.triggers = {
-          soft: {
-            condition: '',
-            weight: 15,
-          },
+        e.trigger = {
+          condition: '',
+          weight: 15,
         };
         e.actions = [];
 
@@ -277,63 +221,55 @@ TEST
     });
 
     describe('Trigger parsing', () => {
-      it('should parse enclosed soft condition', () => {
+      it('should parse an atomic condition', () => {
         var e = getBasicEvent();
-        e.triggers = {
-          soft: {
-            condition: 'global.something == true',
-            weight: 1,
-          },
+        e.trigger = {
+          condition: 'global.something == true',
+          weight: 1,
         };
 
         var expected = {...getBasicEvent(), description: ['Description']};
-        expected.triggers = {
-          soft: {
-            condition: {
-              _type: 'atomic_condition',
-              lhs: {_type: 'state', data: ['global', 'something']},
-              operator: '==',
-              rhs: true,
-            },
-            weight: 1,
+        expected.trigger = {
+          condition: {
+            _type: 'atomic_condition',
+            lhs: {_type: 'state', data: ['global', 'something']},
+            operator: '==',
+            rhs: true,
           },
+          weight: 1,
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
       });
 
-      it('should parse enclosed hard condition', () => {
+      it('should parse a propositional condition', () => {
         var e = getBasicEvent();
-        e.triggers = {
-          hard: {
-            condition: 'global.something == true AND sl.foo >= 150',
-            weight: 1,
-          },
+        e.trigger = {
+          condition: 'global.something == true AND sl.foo >= 150',
+          weight: 1,
         };
 
         var expected = {...getBasicEvent(), description: ['Description']};
-        expected.triggers = {
-          hard: {
-            condition: {
-              _type: 'propositional_condition',
-              boolean_operator: 'AND',
-              conditions: [
-                {
-                  _type: 'atomic_condition',
-                  lhs: {_type: 'state', data: ['global', 'something']},
-                  operator: '==',
-                  rhs: true,
-                },
-                {
-                  _type: 'atomic_condition',
-                  lhs: {_type: 'state', data: ['storylines', 'storyline_slug', 'foo']},
-                  operator: '>=',
-                  rhs: 150,
-                },
-              ],
-            },
-            weight: 1,
+        expected.trigger = {
+          condition: {
+            _type: 'propositional_condition',
+            boolean_operator: 'AND',
+            conditions: [
+              {
+                _type: 'atomic_condition',
+                lhs: {_type: 'state', data: ['global', 'something']},
+                operator: '==',
+                rhs: true,
+              },
+              {
+                _type: 'atomic_condition',
+                lhs: {_type: 'state', data: ['storylines', 'storyline_slug', 'foo']},
+                operator: '>=',
+                rhs: 150,
+              },
+            ],
           },
+          weight: 1,
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
@@ -341,23 +277,19 @@ TEST
 
       it('should use an implicit weight of 1', () => {
         var e = getBasicEvent();
-        e.triggers = {
-          hard: {
-            condition: 'global.something == true',
-          },
+        e.trigger = {
+          condition: 'global.something == true',
         };
 
         var expected = {...getBasicEvent(), description: ['Description']};
-        expected.triggers = {
-          hard: {
-            condition: {
-              _type: 'atomic_condition',
-              lhs: {_type: 'state', data: ['global', 'something']},
-              operator: '==',
-              rhs: true,
-            },
-            weight: 1,
+        expected.trigger = {
+          condition: {
+            _type: 'atomic_condition',
+            lhs: {_type: 'state', data: ['global', 'something']},
+            operator: '==',
+            rhs: true,
           },
+          weight: 1,
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
@@ -365,36 +297,32 @@ TEST
 
       it('should replace shorthands', () => {
         var e = getBasicEvent();
-        e.triggers = {
-          soft: {
-            condition: 'sl.something == true AND r.foo >= 150',
-            weight: 1,
-          },
+        e.trigger = {
+          condition: 'sl.something == true AND r.foo >= 150',
+          weight: 1,
         };
 
         var expected = {...getBasicEvent(), description: ['Description']};
-        expected.triggers = {
-          soft: {
-            condition: {
-              _type: 'propositional_condition',
-              boolean_operator: 'AND',
-              conditions: [
-                {
-                  _type: 'atomic_condition',
-                  lhs: {_type: 'state', data: ['storylines', 'storyline_slug', 'something']},
-                  operator: '==',
-                  rhs: true,
-                },
-                {
-                  _type: 'atomic_condition',
-                  lhs: {_type: 'state', data: ['resources', 'foo']},
-                  operator: '>=',
-                  rhs: 150,
-                },
-              ],
-            },
-            weight: 1,
+        expected.trigger = {
+          condition: {
+            _type: 'propositional_condition',
+            boolean_operator: 'AND',
+            conditions: [
+              {
+                _type: 'atomic_condition',
+                lhs: {_type: 'state', data: ['storylines', 'storyline_slug', 'something']},
+                operator: '==',
+                rhs: true,
+              },
+              {
+                _type: 'atomic_condition',
+                lhs: {_type: 'state', data: ['resources', 'foo']},
+                operator: '>=',
+                rhs: 150,
+              },
+            ],
           },
+          weight: 1,
         };
 
         expect(event.parseEvent(e)).toEqual(expected);
@@ -590,16 +518,14 @@ TEST
         description: ['Potentially multiline, markdown description of your event'],
         repeatable: false,
         on_display: [],
-        triggers: {
-          soft: {
-            condition: {
-              _type: 'atomic_condition',
-              lhs: {_type: 'state', data: ['global', 'test']},
-              operator: '==',
-              rhs: true,
-            },
-            weight: 1,
+        trigger: {
+          condition: {
+            _type: 'atomic_condition',
+            lhs: {_type: 'state', data: ['global', 'test']},
+            operator: '==',
+            rhs: true,
           },
+          weight: 1,
         },
         actions: {
           OK: {

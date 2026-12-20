@@ -66,7 +66,7 @@ export interface StoryEvent {
   description: TextPart[];
   repeatable: boolean;
   on_display: Operation[];
-  triggers: {hard?: Trigger; soft?: Trigger};
+  trigger: Trigger;
   actions?: Record<string, Action>;
 }
 
