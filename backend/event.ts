@@ -5,8 +5,6 @@ import {parseCondition, parseOperation} from './expressions.ts';
 import * as helpers from './helpers.ts';
 import {parseText} from './text.ts';
 
-const TRIGGER_TYPES = ['hard', 'soft'] as const;
-
 // Event as read from the YAML front matter, before validation and parsing
 type RawEvent = Record<string, unknown>;
 type RawObject = Record<string, unknown>;
@@ -39,18 +37,21 @@ export function buildEvent(eventContent: string, storylineSlug: string, eventSlu
   return event;
 }
 
-function validateTrigger(trigger: RawObject): void {
-  helpers.validateKeyType(trigger, 'condition', 'string', 'Triggers must include condition');
+function validateTrigger(eventObject: RawEvent): void {
+  if (eventObject.triggers) {
+    throw new Error(
+      "'triggers' was replaced by 'trigger' in storylines 6: use one trigger with a condition and a weight, and give events that used a hard trigger a higher weight than every soft one",
+    );
+  }
+  helpers.validateKeyType(
+    eventObject,
+    'trigger',
+    'object',
+    'Missing trigger: an event needs a trigger to ever be displayed',
+  );
+  const trigger = eventObject.trigger as RawObject;
+  helpers.validateKeyType(trigger, 'condition', 'string', 'Trigger must include condition');
   helpers.validateKeyType(trigger, 'weight', 'number', null);
-}
-
-function validateTriggers(triggersObject: RawObject | undefined): void {
-  Object.keys(triggersObject || {}).forEach((key) => {
-    if (!(TRIGGER_TYPES as readonly string[]).includes(key)) {
-      throw new Error(`Triggers cannot be '${key}'. Possible types are: ${TRIGGER_TYPES.join(', ')}`);
-    }
-    validateTrigger(triggersObject![key] as RawObject);
-  });
 }
 
 function validateActions(actionsObject: RawObject): void {
@@ -77,16 +78,7 @@ export function validateEvent(eventObject: RawEvent): RawEvent {
   helpers.validateKeyType(eventObject, 'description', 'string', 'Missing event description');
   helpers.validateKeyType(eventObject, 'repeatable', 'boolean', null);
 
-  helpers.validateKeyType(
-    eventObject,
-    'triggers',
-    'object',
-    'Missing triggers: an event needs a hard or soft trigger to ever be displayed',
-  );
-  validateTriggers(eventObject.triggers as RawObject);
-  if (Object.keys(eventObject.triggers as RawObject).length === 0) {
-    throw new Error('Missing triggers: an event needs a hard or soft trigger to ever be displayed');
-  }
+  validateTrigger(eventObject);
 
   helpers.validateKeyType(eventObject, 'actions', 'object', null);
   if (eventObject.actions) {
@@ -98,7 +90,6 @@ export function validateEvent(eventObject: RawEvent): RawEvent {
 }
 
 function parseTrigger(triggerObject: RawObject, context: ParseContext): Trigger {
-  validateTrigger(triggerObject);
   return {
     ...triggerObject,
     condition: parseCondition(triggerObject.condition, context),
@@ -111,7 +102,7 @@ function parseOperations(operations: unknown, context: ParseContext): Operation[
 }
 
 function parseAction(actionObject: RawObject | null, context: ParseContext): Action {
-  // actionObject can be null: action has no effect, but this will let the engine choose a new event with a soft condition
+  // actionObject can be null: action has no effect, but this will let the engine choose a new event
   const action: Action = {...actionObject, operations: parseOperations(actionObject?.operations, context)};
   if (actionObject?.condition) {
     action.condition = parseCondition(actionObject.condition, context);
@@ -129,22 +120,13 @@ function parseAction(actionObject: RawObject | null, context: ParseContext): Act
 export function parseEvent(eventObject: RawEvent): StoryEvent {
   const context: ParseContext = {storyline: eventObject.storyline as string};
 
-  const rawTriggers = eventObject.triggers as RawObject | undefined;
-  validateTriggers(rawTriggers);
-  const triggers: StoryEvent['triggers'] = {};
-  TRIGGER_TYPES.forEach((type) => {
-    if (rawTriggers?.[type]) {
-      triggers[type] = parseTrigger(rawTriggers[type] as RawObject, context);
-    }
-  });
-
   const event = {
     ...eventObject,
     description: parseText(eventObject.description as string, context),
     on_display: parseOperations(eventObject.on_display, context),
   } as unknown as StoryEvent;
-  if (rawTriggers) {
-    event.triggers = triggers;
+  if (eventObject.trigger) {
+    event.trigger = parseTrigger(eventObject.trigger as RawObject, context);
   }
   if (eventObject.actions) {
     const rawActions = eventObject.actions as Record<string, RawObject | null>;

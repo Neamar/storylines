@@ -12,7 +12,6 @@ function event(
     condition?: string;
     on_display?: string[];
     actions?: Record<string, string[]>;
-    hard?: boolean;
     repeatable?: boolean;
   },
 ): StoryEvent {
@@ -23,7 +22,7 @@ function event(
     description: [],
     repeatable: options.repeatable ?? false,
     on_display: (options.on_display || []).map((o) => parseOperation(o, ctx)),
-    triggers: options.hard ? {hard: trigger} : {soft: trigger},
+    trigger,
     actions: Object.fromEntries(
       Object.entries(options.actions || {}).map(([name, ops]) => [
         name,
@@ -129,16 +128,13 @@ describe('checkStory()', () => {
     expect(messages(story(base, event('end', {condition: 'g.no_events_available'})))).toEqual([]);
   });
 
-  it('should warn about repeatable hard events that never change their condition', () => {
-    expect(messages(story(base, event('loop', {hard: true, repeatable: true, condition: 'r.gold >= 0'})))).toEqual([
-      'warning main/loop: repeatable event with a hard trigger, and no operation changing its condition: it may loop forever',
+  it('should warn about repeatable events that never change their condition', () => {
+    expect(messages(story(base, event('loop', {repeatable: true, condition: 'r.gold >= 0'})))).toEqual([
+      'warning main/loop: repeatable event with no operation changing its trigger condition: it may loop forever',
     ]);
     expect(
       messages(
-        story(
-          base,
-          event('loop', {hard: true, repeatable: true, condition: 'r.gold >= 0', actions: {spend: ['r.gold -= 1']}}),
-        ),
+        story(base, event('loop', {repeatable: true, condition: 'r.gold >= 0', actions: {spend: ['r.gold -= 1']}})),
       ),
     ).toEqual([]);
   });

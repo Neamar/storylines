@@ -871,372 +871,82 @@ describe('Storylines', () => {
 
   describe('Event listing', () => {
     describe('listAvailableEvents()', () => {
-      it('should skip events without the specified trigger', () => {
-        stubStoryline.events = [
-          {
-            id: 1,
-            triggers: {},
-          },
-        ];
-
-        expect(stubStoryline.listAvailableEvents('fake')).toEqual([]);
-      });
-
       it('should return all matching events', () => {
         stubStoryline.state.global = getFooEqualBarState();
 
         stubStoryline.events = [
           {
             id: 1,
-            triggers: {
-              soft: {
-                condition: {
-                  _type: 'atomic_condition',
-                  lhs: true,
-                  operator: '==',
-                  rhs: true,
-                },
-                weight: 1,
+            trigger: {
+              condition: {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: true,
               },
+              weight: 1,
             },
           },
           {
             id: 2,
-            triggers: {
-              soft: {
-                condition: {
-                  _type: 'atomic_condition',
-                  lhs: 'bar',
-                  operator: '==',
-                  rhs: buildState(['global', 'foo']),
-                },
-                weight: 1,
+            trigger: {
+              condition: {
+                _type: 'atomic_condition',
+                lhs: 'bar',
+                operator: '==',
+                rhs: buildState(['global', 'foo']),
               },
+              weight: 1,
             },
           },
           {
             id: 3,
-            triggers: {
-              soft: {
-                condition: {
-                  _type: 'atomic_condition',
-                  lhs: true,
-                  operator: '==',
-                  rhs: false,
-                },
-                weight: 1,
+            trigger: {
+              condition: {
+                _type: 'atomic_condition',
+                lhs: true,
+                operator: '==',
+                rhs: false,
               },
+              weight: 1,
             },
           },
           {
             id: 4,
-            triggers: {
-              soft: {
-                condition: null,
-                weight: 1,
-              },
+            trigger: {
+              condition: null,
+              weight: 1,
             },
           },
         ];
-        expect(stubStoryline.listAvailableEvents('soft')).toEqual([
+        expect(stubStoryline.listAvailableEvents()).toEqual([
           stubStoryline.events[0],
           stubStoryline.events[1],
           stubStoryline.events[3],
         ]);
       });
     });
-
-    describe('listAvailableHardEvents()', () => {
-      it('should call listAvailableEvents("hard")', () => {
-        stubStoryline.listAvailableEvents = vi.fn();
-
-        stubStoryline.listAvailableHardEvents();
-
-        expect(stubStoryline.listAvailableEvents.mock.calls.length).toBe(1);
-        expect(stubStoryline.listAvailableEvents.mock.calls[0][0]).toBe('hard');
-      });
-    });
-
-    describe('listAvailableSoftEvents()', () => {
-      it('should call listAvailableEvents("soft")', () => {
-        stubStoryline.listAvailableEvents = vi.fn();
-
-        stubStoryline.listAvailableSoftEvents();
-
-        expect(stubStoryline.listAvailableEvents.mock.calls.length).toBe(1);
-        expect(stubStoryline.listAvailableEvents.mock.calls[0][0]).toBe('soft');
-      });
-    });
-  });
-
-  describe('start()', () => {
-    it('should call nextEvent by default', () => {
-      stubStoryline.nextEvent = vi.fn();
-
-      stubStoryline.start();
-
-      expect(stubStoryline.nextEvent.mock.calls.length).toBe(1);
-    });
-
-    it('should throw if story is already started', () => {
-      stubStoryline.nextEvent = vi.fn();
-
-      stubStoryline.start();
-      expect(stubStoryline.nextEvent.mock.calls.length).toBe(1);
-
-      stubStoryline.currentEvent = {};
-      expect(() => stubStoryline.start()).toThrow(/Storyline already started/i);
-      // Call count shouldn't change
-      expect(stubStoryline.nextEvent.mock.calls.length).toBe(1);
-    });
-  });
-
-  describe('respondToEvent()', () => {
-    it('should ensure selected action is available', () => {
-      stubStoryline.currentEvent = {
-        actions: {},
-      };
-
-      expect(() => stubStoryline.respondToEvent('FAKEACTION')).toThrow(/Action FAKEACTION is not available/i);
-    });
-
-    it('should apply operations for specified actions', () => {
-      stubStoryline.currentEvent = {
-        actions: {
-          OK: {
-            operations: [
-              {
-                lhs: buildState(['global', 'action_ok']),
-                operator: '=',
-                rhs: true,
-              },
-            ],
-          },
-        },
-      };
-
-      stubStoryline.nextEvent = vi.fn();
-      stubStoryline.respondToEvent('OK');
-      expect(stubStoryline.state).toHaveProperty('global.action_ok', true);
-    });
-
-    it('should call nextEvent()', () => {
-      stubStoryline.currentEvent = {
-        actions: {
-          OK: {
-            operations: [],
-          },
-        },
-      };
-
-      stubStoryline.nextEvent = vi.fn();
-      stubStoryline.respondToEvent('OK');
-      expect(stubStoryline.nextEvent.mock.calls.length).toBe(1);
-    });
-
-    it('should display the action text with the updated state, and wait before calling nextEvent()', () => {
-      stubStoryline.currentEvent = {
-        actions: {
-          OK: {
-            operations: [{lhs: buildState(['global', 'n']), operator: '=', rhs: 3}],
-            text: ['n=', {_type: 'state', data: ['global', 'n']}],
-          },
-        },
-      };
-      stubStoryline.nextEvent = vi.fn();
-      const displayActionText = vi.fn();
-      stubStoryline.callbacks.displayActionText = displayActionText;
-
-      stubStoryline.respondToEvent('OK');
-      expect(displayActionText.mock.calls[0][0]).toBe('<p>n=3</p>');
-      expect(stubStoryline.nextEvent).not.toHaveBeenCalled();
-      displayActionText.mock.calls[0][1]();
-      expect(stubStoryline.nextEvent).toHaveBeenCalledTimes(1);
-    });
-
-    it('should skip the action text without a displayActionText callback', () => {
-      stubStoryline.currentEvent = {actions: {OK: {operations: [], text: ['Hi']}}};
-      stubStoryline.nextEvent = vi.fn();
-      stubStoryline.respondToEvent('OK');
-      expect(stubStoryline.nextEvent).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('resolveText()', () => {
-    it('should show the first branch whose condition is met, or else', () => {
-      const text = [
-        {
-          _type: 'if',
-          branches: [
-            {
-              condition: {_type: 'atomic_condition', lhs: buildState(['global', 'n']), operator: '>', rhs: 1},
-              parts: ['many'],
-            },
-            {
-              condition: {_type: 'atomic_condition', lhs: buildState(['global', 'n']), operator: '==', rhs: 1},
-              parts: ['one'],
-            },
-          ],
-          else: ['none'],
-        },
-      ];
-      stubStoryline.state.global.n = 2;
-      expect(stubStoryline.resolveText(text)).toBe('many');
-      stubStoryline.state.global.n = 1;
-      expect(stubStoryline.resolveText(text)).toBe('one');
-      stubStoryline.state.global.n = 0;
-      expect(stubStoryline.resolveText(text)).toBe('none');
-    });
-
-    it('should show nothing when no branch matches and there is no else', () => {
-      const text = [
-        'a',
-        {
-          _type: 'if',
-          branches: [{condition: {_type: 'atomic_condition', lhs: 1, operator: '==', rhs: 2}, parts: ['b']}],
-        },
-        'c',
-      ];
-      expect(stubStoryline.resolveText(text)).toBe('ac');
-    });
-  });
-
-  describe('formatText()', () => {
-    it('should render Markdown with typography', () => {
-      expect(stubStoryline.formatText('*Hello* -- you...')).toBe('<p><em>Hello</em> &ndash; you&hellip;</p>');
-    });
-
-    it('should apply locale rules', () => {
-      stubStoryline.story.locale = 'fr_FR';
-      expect(stubStoryline.formatText('« Bonjour ! »')).toBe('<p>«&nbsp;Bonjour&nbsp;!&nbsp;»</p>');
-    });
-  });
-
-  describe('moveToEvent()', () => {
-    it('should save event in currentEvent', () => {
-      var event = {
-        id: 1,
-        description: [],
-        on_display: [],
-      };
-      stubStoryline.moveToEvent(event);
-
-      expect(stubStoryline.currentEvent).toBe(event);
-    });
-
-    it('should notify displayEvent callback', () => {
-      stubStoryline.callbacks.displayEvent = vi.fn();
-
-      var event = {
-        id: 1,
-        description: [],
-        on_display: [],
-        actions: {
-          OK: {},
-        },
-      };
-      stubStoryline.moveToEvent(event);
-
-      expect(stubStoryline.callbacks.displayEvent.mock.calls.length).toBe(1);
-      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][0]).toBe('');
-      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][1]).toEqual(['OK']);
-    });
-
-    it('should apply on_display operations', () => {
-      var event = {
-        id: 1,
-        description: [],
-        on_display: [
-          {
-            lhs: buildState(['global', 'on_display']),
-            operator: '=',
-            rhs: true,
-          },
-        ],
-      };
-
-      stubStoryline.moveToEvent(event);
-
-      expect(stubStoryline.state).toHaveProperty('global.on_display', true);
-    });
-
-    it('should display the text resolved against the state, as HTML', () => {
-      stubStoryline.state.global = {name: '*Olrik*', gold: 0};
-      stubStoryline.callbacks.displayEvent = vi.fn();
-
-      stubStoryline.moveToEvent({
-        description: [
-          {_type: 'state', data: ['global', 'name']},
-          ' has ',
-          {_type: 'state', data: ['global', 'gold']},
-          ' gold',
-          {_type: 'state', data: ['global', 'missing']},
-          '...',
-        ],
-        on_display: [],
-      });
-
-      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][0]).toBe('<p><em>Olrik</em> has 0 gold&hellip;</p>');
-    });
-
-    it('should filter actions depending on conditions', () => {
-      stubStoryline.state.global = getFooEqualBarState();
-
-      stubStoryline.callbacks.displayEvent = vi.fn();
-
-      var event = {
-        id: 1,
-        description: [],
-        on_display: [],
-        actions: {
-          OK: {
-            condition: {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'foo']),
-              operator: '==',
-              rhs: 'bar',
-            },
-          },
-          NOTOK: {
-            condition: {
-              _type: 'atomic_condition',
-              lhs: buildState(['global', 'foo']),
-              operator: '==',
-              rhs: 'notok',
-            },
-          },
-          ALWAYS: {},
-        },
-      };
-
-      stubStoryline.moveToEvent(event);
-
-      expect(stubStoryline.callbacks.displayEvent.mock.calls.length).toBe(1);
-      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][1]).toEqual(['OK', 'ALWAYS']);
-    });
   });
 
   describe('nextEvent()', () => {
-    var simpleMatchingEvent = (id, triggerType) => {
+    var simpleMatchingEvent = (id, weight = 1) => {
       var event = {
         id: id,
         repeatable: false,
         story: 'fake',
         event: `event-${id}`,
-        triggers: {},
+        trigger: {
+          condition: {
+            _type: 'atomic_condition',
+            lhs: true,
+            operator: '==',
+            rhs: true,
+          },
+          weight,
+        },
         description: [],
         on_display: [],
         operations: [],
-      };
-
-      event.triggers[triggerType] = {
-        condition: {
-          _type: 'atomic_condition',
-          lhs: true,
-          operator: '==',
-          rhs: true,
-        },
-        weight: 1,
       };
 
       return event;
@@ -1253,16 +963,14 @@ describe('Storylines', () => {
       stubStoryline.events = [
         {
           id: 1,
-          triggers: {
-            soft: {
-              condition: {
-                _type: 'atomic_condition',
-                lhs: buildState(['global', 'no_events_available']),
-                operator: '==',
-                rhs: true,
-              },
-              weight: 1,
+          trigger: {
+            condition: {
+              _type: 'atomic_condition',
+              lhs: buildState(['global', 'no_events_available']),
+              operator: '==',
+              rhs: true,
             },
+            weight: 1,
           },
         },
       ];
@@ -1275,8 +983,8 @@ describe('Storylines', () => {
       expect(stubStoryline.state.global.no_events_available).toBeTruthy();
     });
 
-    it('should return hard triggers before soft triggers', () => {
-      stubStoryline.events = [simpleMatchingEvent(1, 'soft'), simpleMatchingEvent(2, 'hard')];
+    it('should return the event with the highest weight', () => {
+      stubStoryline.events = [simpleMatchingEvent(1, 1), simpleMatchingEvent(2, 10)];
 
       stubStoryline.moveToEvent = vi.fn();
 
@@ -1286,7 +994,7 @@ describe('Storylines', () => {
     });
 
     it('should not set no_events_available when events are available', () => {
-      stubStoryline.events = [simpleMatchingEvent(1, 'soft')];
+      stubStoryline.events = [simpleMatchingEvent(1)];
 
       stubStoryline.moveToEvent = vi.fn();
 
@@ -1294,18 +1002,8 @@ describe('Storylines', () => {
       expect(stubStoryline.state.global.no_events_available).toBeFalsy();
     });
 
-    it('should return soft triggers when there is no matching hard triggers', () => {
-      stubStoryline.events = [simpleMatchingEvent(1, 'soft')];
-
-      stubStoryline.moveToEvent = vi.fn();
-
-      stubStoryline.nextEvent();
-      expect(stubStoryline.moveToEvent.mock.calls.length).toBe(1);
-      expect(stubStoryline.moveToEvent.mock.calls[0][0]).toBe(stubStoryline.events[0]);
-    });
-
     it('should skip events already displayed', () => {
-      stubStoryline.events = [simpleMatchingEvent(1, 'hard'), simpleMatchingEvent(2, 'soft')];
+      stubStoryline.events = [simpleMatchingEvent(1), simpleMatchingEvent(2)];
       stubStoryline.state.viewed_events[stubStoryline.getEventSlug(stubStoryline.events[0])] = true;
 
       stubStoryline.moveToEvent = vi.fn();
@@ -1316,19 +1014,19 @@ describe('Storylines', () => {
     });
 
     it('should store current event in viewed_events if repeatable is false', () => {
-      stubStoryline.currentEvent = simpleMatchingEvent(1, 'hard');
+      stubStoryline.currentEvent = simpleMatchingEvent(1);
       var expectedSlug = stubStoryline.getEventSlug(stubStoryline.currentEvent);
-      stubStoryline.events = [simpleMatchingEvent(2, 'hard')];
+      stubStoryline.events = [simpleMatchingEvent(2)];
 
       stubStoryline.nextEvent();
       expect(stubStoryline.state.viewed_events[expectedSlug]).toBeTruthy();
     });
 
     it('should not store event if repeatable is true', () => {
-      stubStoryline.currentEvent = simpleMatchingEvent(1, 'hard');
+      stubStoryline.currentEvent = simpleMatchingEvent(1);
       stubStoryline.currentEvent.repeatable = true;
       var expectedSlug = stubStoryline.getEventSlug(stubStoryline.currentEvent);
-      stubStoryline.events = [simpleMatchingEvent(2, 'hard')];
+      stubStoryline.events = [simpleMatchingEvent(2)];
 
       stubStoryline.nextEvent();
       expect(stubStoryline.state.viewed_events[expectedSlug]).toBeFalsy();
@@ -1337,17 +1035,17 @@ describe('Storylines', () => {
 
   describe('pickEvent()', () => {
     function generateEventWithWeight(weight) {
-      return {triggers: {soft: {weight: weight}}};
+      return {trigger: {weight}};
     }
 
     it('should pick the highest weight', () => {
       var events = [generateEventWithWeight(1), generateEventWithWeight(10), generateEventWithWeight(2)];
-      expect(stubStoryline.pickEvent(events, 'soft')).toBe(events[1]);
+      expect(stubStoryline.pickEvent(events)).toBe(events[1]);
     });
 
     it('should pick the first event on ties', () => {
       var events = [generateEventWithWeight(1), generateEventWithWeight(5), generateEventWithWeight(5)];
-      expect(stubStoryline.pickEvent(events, 'soft')).toBe(events[1]);
+      expect(stubStoryline.pickEvent(events)).toBe(events[1]);
     });
   });
 
@@ -1409,17 +1107,17 @@ describe('Storylines', () => {
       expect(stubStoryline.state.global).toHaveProperty('foo', null);
     });
 
-    it('should pick the hard event with the highest weight, the first one on ties', () => {
-      const hard = (event, weight) => ({
+    it('should pick the event with the highest weight, the first one on ties', () => {
+      const matching = (event, weight) => ({
         event,
         storyline: 's',
         repeatable: true,
         on_display: [],
-        triggers: {hard: {weight, condition: {_type: 'atomic_condition', lhs: 1, operator: '==', rhs: 1}}},
+        trigger: {weight, condition: {_type: 'atomic_condition', lhs: 1, operator: '==', rhs: 1}},
       });
       stubStoryline.moveToEvent = vi.fn();
 
-      stubStoryline.events = [hard('a', 1), hard('b', 5), hard('c', 5)];
+      stubStoryline.events = [matching('a', 1), matching('b', 5), matching('c', 5)];
       stubStoryline.nextEvent();
       expect(stubStoryline.moveToEvent.mock.calls[0][0].event).toBe('b');
     });

@@ -10,7 +10,7 @@ function event(storyline: string, name: string, condition: string, actions: Reco
     description: [],
     repeatable: false,
     on_display: [],
-    triggers: {hard: {weight: 1, condition: parseCondition(condition, {storyline})}},
+    trigger: {weight: 1, condition: parseCondition(condition, {storyline})},
     actions: Object.fromEntries(
       Object.entries(actions).map(([n, ops]) => [n, {operations: ops.map((o) => parseOperation(o, {storyline}))}]),
     ),

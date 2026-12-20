@@ -93,51 +93,34 @@ export default class Storylines {
   }
 
   /**
-   * Return all events currently matching the Reader's state
-   * on triggerType ('soft' or 'hard') only.
+   * Return all events whose trigger matches the Reader's state
    */
-  listAvailableEvents(triggerType: 'hard' | 'soft'): StoryEvent[] {
+  listAvailableEvents(): StoryEvent[] {
     return this.events.filter((e) => {
-      const trigger = e.triggers?.[triggerType];
-      // Discard if event doesn't have any triggers of this type
-      if (!trigger) {
-        return false;
-      }
-
       // Discard if event has repeatable=false and is already in viewed_events
       if (!e.repeatable && this.state.viewed_events?.[this.getEventSlug(e)]) {
         return false;
       }
 
       // Triggers without conditions are always followed
-      if (!trigger.condition) {
+      if (!e.trigger.condition) {
         return true;
       }
 
-      return this.testCondition(trigger.condition);
+      return this.testCondition(e.trigger.condition);
     });
-  }
-
-  listAvailableHardEvents(): StoryEvent[] {
-    return this.listAvailableEvents('hard');
-  }
-
-  listAvailableSoftEvents(): StoryEvent[] {
-    return this.listAvailableEvents('soft');
   }
 
   /**
    * Highest weight wins; on ties, the first event in alphabetical storyline/event order
    */
-  pickEvent(events: StoryEvent[], type: 'hard' | 'soft'): StoryEvent {
-    return events.reduce((best, e) => (e.triggers[type]!.weight > best.triggers[type]!.weight ? e : best));
+  pickEvent(events: StoryEvent[]): StoryEvent {
+    return events.reduce((best, e) => (e.trigger.weight > best.trigger.weight ? e : best));
   }
 
   /**
-   * Displays the next event.
-   * If there is at least one hard trigger matching, use it.
-   * Otherwise pick the best soft event.
-   * If still empty, set a value on the state informing no events are currently available.
+   * Displays the matching event with the highest trigger weight.
+   * If none matches, set a value on the state informing no events are currently available.
    */
   nextEvent(): void {
     if (this.currentEvent && !this.currentEvent.repeatable) {
@@ -145,17 +128,10 @@ export default class Storylines {
       this.state.viewed_events![this.getEventSlug(this.currentEvent)] = true;
     }
 
-    const hardEvents = this.listAvailableHardEvents();
-    this.log('Matching hard events: ', hardEvents);
-    if (hardEvents.length > 0) {
-      this.moveToEvent(this.pickEvent(hardEvents, 'hard'));
-      return;
-    }
-
-    const softEvents = this.listAvailableSoftEvents();
-    this.log('Matching soft events: ', softEvents);
-    if (softEvents.length > 0) {
-      this.moveToEvent(this.pickEvent(softEvents, 'soft'));
+    const events = this.listAvailableEvents();
+    this.log('Matching events: ', events);
+    if (events.length > 0) {
+      this.moveToEvent(this.pickEvent(events));
       return;
     }
 

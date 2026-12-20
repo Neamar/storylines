@@ -7,7 +7,7 @@ The complete reference is `node_modules/storylines/specs/backend.md` (how a stor
 ## Workflow
 After every change:
 
-1. `npx storylines check .`: compiles the story and reports mistakes the compiler can't see: variables read but never set (usually a typo), variables set but never read, unknown resources or storylines, `+=` on a variable never initialised, repeatable hard events that may loop. Fix every error. Warnings can be legitimate (a flag for content not written yet); say so when you leave one.
+1. `npx storylines check .`: compiles the story and reports mistakes the compiler can't see: variables read but never set (usually a typo), variables set but never read, unknown resources or storylines, `+=` on a variable never initialised, repeatable events that may loop. Fix every error. Warnings can be legitimate (a flag for content not written yet); say so when you leave one.
 2. `npx storylines play . 0 1 0`: plays the story in the terminal, choosing the first action, then the second, then the first. It prints each event's text and, at the end, the choices available. Use it to walk through what you wrote. The same choices always replay the same path. `--state` prints the final state, to check your flags.
 3. `npx storylines chart . summary.json chart.dot` explores every path, and lists the endings reached and the events never reached.
 
@@ -21,9 +21,9 @@ The author reads the story with `npx storylines local .` (http://localhost:3000/
 ## Event format
 ```markdown
 ---
-triggers:
-    hard:
-        condition: sl.scouts_sent AND NOT sl.scouts_back
+trigger:
+    condition: sl.scouts_sent AND NOT sl.scouts_back
+    weight: 10
 on_display:
     - sl.scouts_back = true
     - r.population -= 1
@@ -44,7 +44,7 @@ The scouts come back at dusk. One of them is missing.
 > « Captain, there are others in this forest. »
 ```
 
-- **Triggers**: `hard` events are shown as soon as their condition is true; when several match, the highest `weight` wins. `soft` events work the same way (highest `weight` wins), but are used only when no hard event matches. Ties go to the first event in alphabetical storyline/event order. Every event needs at least one trigger.
+- **Trigger**: every event has one. Among the events whose condition is true, the highest `weight` wins (default 1); ties go to the first event in alphabetical storyline/event order.
 - **Events are shown only once**, unless `repeatable: true`.
 - **`on_display`** operations run when the event is shown; action **`operations`** run when the action is picked. An action with nothing under it (`"[Continue]":`) just moves on.
 - To show what a choice does ("The whip cracks. The men look away."), give the action a **`text`**: it is displayed after the click, before the next event. No need for a follow-up event and a flag, unless the consequence offers new choices.
@@ -61,7 +61,7 @@ The scouts come back at dusk. One of them is missing.
 - YAML reads the line first: a condition or operation **starting with a quote** must be quoted as a whole: `condition: '"Olrik" IN g.officers'`, `- '"Olrik" APPEND TO g.officers'`.
 
 ## Conventions
-- **A storyline starts with a soft event**, usually `introduction.md`, whose condition says when the arc can begin (often a global fact such as `g.tutorial_finished`). **It continues with hard events** chained by `sl.` flags (`sl.listened`) or a step counter (`sl.step == 3`), so the arc unfolds without other storylines interrupting.
+- **A storyline starts with a low-weight event** (the default, 1), usually `introduction.md`, whose condition says when the arc can begin (often a global fact such as `g.tutorial_finished`). **It continues with events of weight 10 or more**, chained by `sl.` flags (`sl.listened`) or a step counter (`sl.step == 3`), so the arc unfolds without other storylines' introductions interrupting.
 - Use `sl.` for what only matters to the storyline, and `g.` for facts other storylines react to (`g.has_church`). Document the `g.` flags a storyline sets or reads in its `README.md`.
 - Name flags after what happened, as booleans: `sl.scouts_sent`, `g.has_fortifications`.
 - Actions: **speech is plain text**, written as the character's words (`"We have no time for this."`); **physical actions go between brackets** (`"[Listen to their story]"`).

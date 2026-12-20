@@ -15,7 +15,7 @@ Before you go any further...
 Add the engine to your story folder (`npm install --save-dev storylines`), then:
 
 * `npx storylines local .` serves the story on http://localhost:3000/, and recompiles it whenever a file changes. The *Debug* tab shows the current state, and lets you save and restore states.
-* `npx storylines check .` looks for mistakes the compiler can't see: variables read but never set (typos), variables set but never read, unknown resources, `+=` on variables never initialised, repeatable hard events that may loop forever.
+* `npx storylines check .` looks for mistakes the compiler can't see: variables read but never set (typos), variables set but never read, unknown resources, `+=` on variables never initialised, repeatable events that may loop forever.
 * `npx storylines play . 0 2 1` plays the story in the terminal, picking the first, third then second action, and prints the text of each event and the choices left.
 * `npx storylines build . site` writes a playable static website (HTML, JS and the compiled story) into `site/`, to publish anywhere.
 * `npx storylines compile . story.json` compiles the story to a single JSON file, and fails with an explanation if the story is invalid.

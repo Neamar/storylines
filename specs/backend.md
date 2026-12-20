@@ -124,13 +124,9 @@ An event file looks like this:
 
 ```yaml
 ---
-triggers:
-    hard:
-        weight: 1
-        condition: [[CONDITION]]
-    soft:
-        weight: 1
-        condition: [[CONDITION]]
+trigger:
+    weight: 1
+    condition: [[CONDITION]]
 on_display:
     - [[OPERATION]]
 actions:
@@ -149,23 +145,19 @@ repeatable: false
 Potentially multi-line, markdown description of your event
 ```
 
-At least one of `triggers.hard` or `triggers.soft` must be set.
+`trigger` must be set.
 
 Here are the possible keys:
-* `triggers`, an object which **must** contain at least one `soft` or `hard` subkey, or can contain both.
-    - `hard`, an object. Available keys are:
-        + `condition`, a condition. See "Conditions & operations" below for details.
-        + `weight`, an integer, defaults to 1. If more than one event have a matching hard trigger during event selection, the event with the highest `weight` will be displayed to the user (on ties, the first one in alphabetical storyline/event order).
-    - `soft`, an object. Available keys are:
-        + `condition`, a condition. See "Conditions & operations" below for details.
-        + `weight`, an integer, defaults to 1. If more than one event have a matching soft trigger during event selection (and no hard trigger matches), the event with the highest `weight` will be displayed to the user (on ties, the first one in alphabetical storyline/event order).
+* `trigger`, an object. Available keys are:
+    - `condition`, a condition. See "Conditions & operations" below for details.
+    - `weight`, an integer, defaults to 1. If more than one event have a matching trigger during event selection, the event with the highest `weight` will be displayed to the user (on ties, the first one in alphabetical storyline/event order).
 * `on_display`, a list of operations that will be applied when this event is displayed to the *Reader*. See "Conditions & operations" below for details.
 * `actions`, an object of available actions for the *Reader*. The only time when this object can be empty is for end events, to finish the story. Each action key is the name that will be displayed. Within this key:
     - `condition`, an optional condition that has to be met for this action to be visible to the *Reader*. See "Conditions & operations" below for details.
     - `operations`, an optional list of operations that will be applied if this action is chosen. See "Conditions & operations" below for details.
     - `text`, an optional markdown text displayed once this action is chosen, before the next event. It gets the same treatment as the description (text improvements, `{{ }}` and `{% if %}`, see "Dynamic text" below), resolved against the *State* after the action operations.
     - An action can also be left empty (`"Continue":` with nothing after it): choosing it changes nothing, and the next event is picked.
-* `repeatable`, a boolean, defaults to `false`. A non-repeatable event is guaranteed to only be displayed once to the user. Beware of repeatable events with a hard trigger: if their condition stays true, they will be displayed forever.
+* `repeatable`, a boolean, defaults to `false`. A non-repeatable event is guaranteed to only be displayed once to the user. Beware of repeatable events: if their condition stays true and nothing outweighs them, they will be displayed forever.
 
 The markdown text will be parsed with [marked](https://www.npmjs.com/package/marked). Some text improvements might be done automatically (`--` to `–`, '...' to '…', etc.)
 Depending on the selected locale, some automatic improvements can also be made to your text.

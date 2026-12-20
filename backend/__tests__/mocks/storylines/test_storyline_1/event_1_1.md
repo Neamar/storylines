@@ -1,8 +1,7 @@
 ---
-triggers:
-    soft:
-        condition: g.test == true
-        weight: 1
+trigger:
+    condition: g.test == true
+    weight: 1
 actions:
     "OK":
         operations:

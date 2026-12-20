@@ -67,11 +67,9 @@ function eventSlug(event: StoryEvent): string {
 }
 
 export function eventConditions(event: StoryEvent): Condition[] {
-  return [
-    event.triggers.hard?.condition,
-    event.triggers.soft?.condition,
-    ...Object.values(event.actions || {}).map((a) => a.condition),
-  ].filter((c): c is Condition => c !== undefined);
+  return [event.trigger?.condition, ...Object.values(event.actions || {}).map((a) => a.condition)].filter(
+    (c): c is Condition => c !== undefined,
+  );
 }
 
 export function eventOperations(event: StoryEvent): Operation[] {
@@ -172,17 +170,16 @@ export function checkStory(story: StoryBundle): Issue[] {
   }
 
   for (const event of story.events) {
-    const hard = event.triggers.hard;
-    if (!event.repeatable || !hard) {
+    if (!event.repeatable || !event.trigger) {
       continue;
     }
-    const conditionPaths = conditionReads(hard.condition).map(pathOf);
+    const conditionPaths = conditionReads(event.trigger.condition).map(pathOf);
     const changesCondition = eventOperations(event).some((o) => conditionPaths.some((p) => related(p, pathOf(o.lhs))));
     if (!changesCondition) {
       issues.push({
         level: 'warning',
         event: eventSlug(event),
-        message: 'repeatable event with a hard trigger, and no operation changing its condition: it may loop forever',
+        message: 'repeatable event with no operation changing its trigger condition: it may loop forever',
       });
     }
   }
