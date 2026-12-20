@@ -1033,6 +1033,30 @@ describe('Storylines', () => {
       stubStoryline.respondToEvent('OK');
       expect(stubStoryline.nextEvent.mock.calls.length).toBe(1);
     });
+
+    it('should display the action text with the updated state, and wait before calling nextEvent()', () => {
+      stubStoryline.currentEvent = {
+        actions: {
+          OK: {operations: [{lhs: buildState(['global', 'n']), operator: '=', rhs: 3}], text: '<p>n={{global.n}}</p>'},
+        },
+      };
+      stubStoryline.nextEvent = vi.fn();
+      const displayActionText = vi.fn();
+      stubStoryline.callbacks.displayActionText = displayActionText;
+
+      stubStoryline.respondToEvent('OK');
+      expect(displayActionText.mock.calls[0][0]).toBe('<p>n=3</p>');
+      expect(stubStoryline.nextEvent).not.toHaveBeenCalled();
+      displayActionText.mock.calls[0][1]();
+      expect(stubStoryline.nextEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it('should skip the action text without a displayActionText callback', () => {
+      stubStoryline.currentEvent = {actions: {OK: {operations: [], text: '<p>Hi</p>'}}};
+      stubStoryline.nextEvent = vi.fn();
+      stubStoryline.respondToEvent('OK');
+      expect(stubStoryline.nextEvent).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('moveToEvent()', () => {

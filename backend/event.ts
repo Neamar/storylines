@@ -21,6 +21,27 @@ export function readEvent(storyPath: string, storylineSlug: string, eventSlug: s
 }
 
 /**
+ * Markdown to HTML, with some automatic improvements on text
+ */
+function formatText(markdown: string, locale: string): string {
+  let text = marked.parse(markdown, {async: false}).trim();
+  // Do some automatic improvements on text
+  text = text.replace(/---/g, '&mdash;');
+  text = text.replace(/--/g, '&ndash;');
+  text = text.replace(/\.\.\./g, '&hellip;');
+
+  if (locale === 'fr_FR') {
+    text = text.replace(/ !/g, '&nbsp;!');
+    text = text.replace(/ \?/g, '&nbsp;?');
+    text = text.replace(/ :/g, '&nbsp;:');
+    text = text.replace(/ ;/g, '&nbsp;;');
+    text = text.replace(/ »/g, '&nbsp;»');
+    text = text.replace(/« /g, '«&nbsp;');
+  }
+  return text;
+}
+
+/**
  * Build event from YML file
  * @param eventContent raw file content
  * @return event object, not validated yet
@@ -37,23 +58,13 @@ export function buildEvent(
 
   const fm = helpers.frontMatter<RawEvent>(eventContent);
   const event = fm.attributes || {};
-  let description = marked.parse(fm.body, {async: false}).trim();
-
-  // Do some automatic improvements on text
-  description = description.replace(/---/g, '&mdash;');
-  description = description.replace(/--/g, '&ndash;');
-  description = description.replace(/\.\.\./g, '&hellip;');
-
-  if (storyConfig.locale === 'fr_FR') {
-    description = description.replace(/ !/g, '&nbsp;!');
-    description = description.replace(/ \?/g, '&nbsp;?');
-    description = description.replace(/ :/g, '&nbsp;:');
-    description = description.replace(/ ;/g, '&nbsp;;');
-    description = description.replace(/ »/g, '&nbsp;»');
-    description = description.replace(/« /g, '«&nbsp;');
+  // An action's text gets the same treatment as the description
+  for (const action of Object.values((event.actions || {}) as Record<string, RawObject | null>)) {
+    if (typeof action?.text === 'string') {
+      action.text = formatText(action.text, storyConfig.locale);
+    }
   }
-
-  event.description = description;
+  event.description = formatText(fm.body, storyConfig.locale);
   event.event = eventSlug;
   event.storyline = storylineSlug;
   event.repeatable = event.repeatable || false;
@@ -85,6 +96,7 @@ function validateActions(actionsObject: RawObject): void {
     helpers.validateKeyType({action}, 'action', 'object', null);
     helpers.validateKeyType(action, 'operations', 'array', null);
     helpers.validateKeyType(action, 'condition', 'string', null);
+    helpers.validateKeyType(action, 'text', 'string', null);
   });
 }
 
@@ -146,6 +158,9 @@ function parseAction(actionObject: RawObject | null, context: ParseContext): Act
   const action: Action = {...actionObject, operations: parseOperations(actionObject?.operations, context)};
   if (actionObject?.condition) {
     action.condition = parseCondition(actionObject.condition, context);
+  }
+  if (actionObject?.text) {
+    action.text = parseTemplates(actionObject.text as string, context);
   }
   return action;
 }

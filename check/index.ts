@@ -97,7 +97,8 @@ export function checkStory(story: StoryBundle): Issue[] {
     for (const condition of eventConditions(event)) {
       reads.push(...conditionReads(condition).map((a) => ({path: pathOf(a), event: slug})));
     }
-    for (const [, path] of event.description.matchAll(TEMPLATE_REGEX)) {
+    const texts = [event.description, ...Object.values(event.actions || {}).map((a) => a.text ?? '')];
+    for (const [, path] of texts.join('').matchAll(TEMPLATE_REGEX)) {
       reads.push({path, event: slug});
     }
     for (const operation of eventOperations(event)) {

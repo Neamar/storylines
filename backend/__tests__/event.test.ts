@@ -35,6 +35,27 @@ describe('event file', () => {
   });
 
   describe('buildEvent()', () => {
+    it('should format action text like the description', () => {
+      var e = event.buildEvent(
+        `---
+triggers:
+    soft:
+        condition: g.test == true
+actions:
+    OK:
+        text: Le fouet claque -- *vite* !
+    Empty:
+---
+TEST
+`,
+        's',
+        'e',
+        {locale: 'fr_FR'},
+      );
+
+      expect(e.actions.OK.text).toBe('<p>Le fouet claque &ndash; <em>vite</em>&nbsp;!</p>');
+    });
+
     it('should fail on invalid event', () => {
       expect(() => event.buildEvent('FAKE', 's', 'e')).toThrow(/valid FrontMatter/);
     });
@@ -266,6 +287,13 @@ Bonjour !
 
         expect(() => event.validateEvent(e)).toThrow(/condition should be of type 'string', not 'boolean'/i);
       });
+
+      it('should ensure actions text is a string', () => {
+        var e = getValidEvent();
+        e.actions = {OK: {text: 12}};
+
+        expect(() => event.validateEvent(e)).toThrow(/text should be of type 'string', not 'number'/i);
+      });
     });
   });
 
@@ -297,6 +325,13 @@ Bonjour !
         e.description = '<p>{{ name }}</p>';
 
         expect(() => event.parseEvent(e)).toThrow(/Invalid template '\{\{ name \}\}'/);
+      });
+
+      it('should expand templates in action text', () => {
+        var e = getBasicEvent();
+        e.actions = {OK: {text: '<p>{{ sl.count }}</p>'}};
+
+        expect(event.parseEvent(e).actions.OK.text).toBe('<p>{{storylines.storyline_slug.count}}</p>');
       });
     });
 

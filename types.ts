@@ -47,6 +47,8 @@ export interface Trigger {
 export interface Action {
   condition?: Condition;
   operations: Operation[];
+  // HTML shown once the action is picked, before the next event
+  text?: string;
 }
 
 export interface StoryEvent {
