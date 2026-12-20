@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Command} from 'commander';
@@ -13,6 +14,8 @@ import type {StoryBundle} from '../types.ts';
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Compiled JS lives in dist/frontend, static assets in frontend/
 const packageRoot = path.resolve(here, '..', path.basename(path.resolve(here, '..')) === 'dist' ? '..' : '.');
+// The player imports 'marked': index.html maps it to this single-file ES module
+const markedFile = createRequire(import.meta.url).resolve('marked');
 const version = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).version;
 
 // The files making up the player page, from frontend/ and dist/frontend/
@@ -23,7 +26,7 @@ function playerFiles(): string[] {
     .readdirSync(compiled)
     .filter((f) => f.endsWith('.js'))
     .map((f) => path.join(compiled, f));
-  return [...statics, ...scripts];
+  return [...statics, ...scripts, markedFile];
 }
 
 function buildSite(storyPath: string, outDir: string): void {
@@ -63,6 +66,9 @@ function runLocal(storyPath: string, port: number): void {
   });
   app.use(express.static(path.join(packageRoot, 'dist', 'frontend')));
   app.use(express.static(path.join(packageRoot, 'frontend')));
+  app.get(`/${path.basename(markedFile)}`, (_req, res) => {
+    res.sendFile(markedFile);
+  });
   app.listen(port, () => console.log(`Story available on http://localhost:${port}/`));
 }
 

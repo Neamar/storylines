@@ -12,9 +12,7 @@ export function storyBundle(storyPath: string, storyConfigFile: string, storylin
   const events: StoryEvent[] = storylinesSlugs.flatMap((storylineSlug) =>
     storylineTools
       .getEventsSlugs(storyPath, storylinesFolder, storylineSlug)
-      .map((eventSlug) =>
-        eventTools.getEvent(path.join(storyPath, storylinesFolder), storylineSlug, eventSlug, storyConfig),
-      ),
+      .map((eventSlug) => eventTools.getEvent(path.join(storyPath, storylinesFolder), storylineSlug, eventSlug)),
   );
 
   return {

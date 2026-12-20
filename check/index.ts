@@ -1,7 +1,6 @@
 // Static checks on a compiled story: mistakes the compiler can't see because each event is valid on its own.
 
-import {TEMPLATE_REGEX} from '../frontend/storylines.ts';
-import type {Condition, Operation, StateAccess, StoryBundle, StoryEvent, Value} from '../types.ts';
+import type {Condition, Operation, StateAccess, StoryBundle, StoryEvent, TextPart, Value} from '../types.ts';
 
 export interface Issue {
   level: 'error' | 'warning';
@@ -45,6 +44,22 @@ export function conditionReads(condition: Condition): StateAccess[] {
     case 'negated_condition':
       return conditionReads(condition.condition);
   }
+}
+
+// Values displayed and conditions of {% if %} blocks
+export function textReads(parts: TextPart[]): StateAccess[] {
+  return parts.flatMap((part) => {
+    if (typeof part === 'string') {
+      return [];
+    }
+    if (part._type === 'state') {
+      return [part];
+    }
+    return [
+      ...part.branches.flatMap((b) => [...conditionReads(b.condition), ...textReads(b.parts)]),
+      ...textReads(part.else || []),
+    ];
+  });
 }
 
 function eventSlug(event: StoryEvent): string {
@@ -97,9 +112,7 @@ export function checkStory(story: StoryBundle): Issue[] {
     for (const condition of eventConditions(event)) {
       reads.push(...conditionReads(condition).map((a) => ({path: pathOf(a), event: slug})));
     }
-    for (const [, path] of event.description.matchAll(TEMPLATE_REGEX)) {
-      reads.push({path, event: slug});
-    }
+    reads.push(...textReads(event.description).map((a) => ({path: pathOf(a), event: slug})));
     for (const operation of eventOperations(event)) {
       const path = pathOf(operation.lhs);
       reads.push(...stateAccesses(operation.rhs).map((a) => ({path: pathOf(a), event: slug})));
