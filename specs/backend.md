@@ -149,7 +149,7 @@ Potentially multi-line, markdown description of your event
 
 Here are the possible keys:
 * `trigger`, an object. Available keys are:
-    - `condition`, a condition. See "Conditions & operations" below for details.
+    - `condition`, an optional condition. Without one, the trigger always matches. See "Conditions & operations" below for details.
     - `weight`, an integer, defaults to 1. If more than one event have a matching trigger during event selection, the event with the highest `weight` will be displayed to the user (on ties, the first one in alphabetical storyline/event order).
 * `on_display`, a list of operations that will be applied when this event is displayed to the *Reader*. See "Conditions & operations" below for details.
 * `actions`, an object of available actions for the *Reader*. The only time when this object can be empty is for end events, to finish the story. Each action key is the name that will be displayed. Within this key:

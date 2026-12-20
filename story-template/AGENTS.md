@@ -49,7 +49,7 @@ The scouts come back at dusk. One of them is missing.
 - **`on_display`** operations run when the event is shown; action **`operations`** run when the action is picked. An action with nothing under it (`"[Continue]":`) just moves on.
 - To show what a choice does ("The whip cracks. The men look away."), give the action a **`text`**: it is displayed after the click, before the next event. No need for a follow-up event and a flag, unless the consequence offers new choices.
 - **An event without actions ends the story.**
-- When nothing matches at all, the engine sets `g.no_events_available` and tries again: the final event is usually `storylines/end/end.md` with `condition: g.no_events_available`.
+- A trigger without `condition` always matches. The final event is usually `storylines/end/end.md` with `weight: 0` and no condition: it is picked once nothing else matches. If nothing matches at all, the engine stops with "No more events available".
 - The text is Markdown. `--` becomes –, `...` becomes …, and for French (`fr_FR`) non-breaking spaces are added before `!?:;»` and after `«`: write plain spaces, never `&nbsp;`.
 - To show a value from the state, write `{{ r.gold }}` or `{{ sl.captain_name }}` in the text (only state accesses). To show text under a condition: `{% if sl.met AND r.gold > 10 %}`…`{% elif sl.met %}`…`{% else %}`…`{% endif %}`, with the same conditions as triggers. Prefer this to a near-duplicate event when only a sentence changes.
 

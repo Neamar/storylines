@@ -17,10 +17,9 @@ The engine iterates over all the *Events*, and lists those with a matching trigg
 The following logic then applies:
 
 * If the list is not empty, pick the event with the highest trigger `weight` (on ties, the first one in alphabetical storyline/event order), set it as *Current Event*, and move on to "Resolving an event".
-* If the list is empty, and `global.no_events_available` is falsy, set `global.no_events_available` to `true`, and regenerate the list
-* If the list is empty, and `global.no_events_available` is `true`, the engine throws an error "No Events available."
+* If the list is empty, the engine throws an error "No more events available".
 
-The engine never resets `global.no_events_available`: a *Story* typically has an end event triggered by `global.no_events_available`.
+A *Story* typically ends with an event without actions, often a catch-all with no condition and `weight: 0`, picked once nothing else matches.
 
 ### Displaying an event
 The *Current Event* description is displayed to the *Reader*, once `on_display` operations are applied. Each value is replaced with the current value at that path in the *State* (a missing value, `null` or `undefined` displays as nothing), and each conditional block with the parts of its first branch whose condition is met, or of its `else`. The resulting Markdown is then rendered to HTML, with the typographic improvements of the story locale.

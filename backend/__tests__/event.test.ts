@@ -109,11 +109,11 @@ TEST
         expect(() => event.validateEvent(e)).toThrow(/trigger should be of type 'object', not 'array'/i);
       });
 
-      it('should ensure trigger has a condition property', () => {
+      it('should accept a trigger without condition', () => {
         var e = getBasicEvent();
-        e.trigger = {};
+        e.trigger = {weight: 0};
 
-        expect(() => event.validateEvent(e)).toThrow(/Trigger must include condition/i);
+        expect(event.validateEvent(e)).toHaveProperty('trigger.weight', 0);
       });
 
       it('should ensure trigger weight property is numeric', () => {
@@ -221,6 +221,20 @@ TEST
     });
 
     describe('Trigger parsing', () => {
+      it('should keep a weight of 0 and a missing condition', () => {
+        var e = getBasicEvent();
+        e.trigger = {weight: 0};
+
+        expect(event.parseEvent(e).trigger).toEqual({weight: 0});
+      });
+
+      it('should default the weight to 1', () => {
+        var e = getBasicEvent();
+        e.trigger = {condition: 'g.a'};
+
+        expect(event.parseEvent(e).trigger.weight).toBe(1);
+      });
+
       it('should parse an atomic condition', () => {
         var e = getBasicEvent();
         e.trigger = {

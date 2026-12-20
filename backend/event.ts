@@ -50,7 +50,7 @@ function validateTrigger(eventObject: RawEvent): void {
     'Missing trigger: an event needs a trigger to ever be displayed',
   );
   const trigger = eventObject.trigger as RawObject;
-  helpers.validateKeyType(trigger, 'condition', 'string', 'Trigger must include condition');
+  helpers.validateKeyType(trigger, 'condition', 'string', null);
   helpers.validateKeyType(trigger, 'weight', 'number', null);
 }
 
@@ -92,8 +92,8 @@ export function validateEvent(eventObject: RawEvent): RawEvent {
 function parseTrigger(triggerObject: RawObject, context: ParseContext): Trigger {
   return {
     ...triggerObject,
-    condition: parseCondition(triggerObject.condition, context),
-    weight: (triggerObject.weight as number) || 1,
+    ...(triggerObject.condition === undefined ? {} : {condition: parseCondition(triggerObject.condition, context)}),
+    weight: (triggerObject.weight as number) ?? 1,
   };
 }
 

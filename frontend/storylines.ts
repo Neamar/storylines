@@ -120,7 +120,6 @@ export default class Storylines {
 
   /**
    * Displays the matching event with the highest trigger weight.
-   * If none matches, set a value on the state informing no events are currently available.
    */
   nextEvent(): void {
     if (this.currentEvent && !this.currentEvent.repeatable) {
@@ -135,13 +134,7 @@ export default class Storylines {
       return;
     }
 
-    if (!this.state.global.no_events_available) {
-      this.state.global.no_events_available = true;
-      this.nextEvent();
-      return;
-    }
-
-    throw new Error('No more events available, no listeners on no_events_available.');
+    throw new Error('No more events available: end the story with an event without actions.');
   }
 
   /**

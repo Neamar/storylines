@@ -40,7 +40,7 @@ export interface Operation {
 }
 
 export interface Trigger {
-  condition: Condition;
+  condition?: Condition;
   weight: number;
 }
 
