@@ -15,7 +15,7 @@ const story: StoryBundle = {
     {
       storyline: 'main',
       event: 'start',
-      description: '<p>Start</p>',
+      description: ['Start'],
       repeatable: false,
       on_display: [],
       triggers: {hard: {weight: 1, condition: parseCondition('NOT g.test == false')}},
@@ -24,7 +24,7 @@ const story: StoryBundle = {
     {
       storyline: 'main',
       event: 'end',
-      description: '<p>End</p>',
+      description: ['End'],
       repeatable: false,
       on_display: [],
       triggers: {hard: {weight: 1, condition: parseCondition('g.test == false')}},
@@ -58,7 +58,7 @@ describe('play()', () => {
   });
 
   it('should print the action text before the next event', () => {
-    const start = {...story.events[0], actions: {OK: {...story.events[0].actions!.OK, text: '<p>Done.</p>'}}};
+    const start = {...story.events[0], actions: {OK: {...story.events[0].actions!.OK, text: ['Done.']}}};
     const result = play({...story, events: [start, story.events[1]]}, {choices: [0]});
     expect(result.transcript).toContain('> [0] OK\n\nDone.\n\n## main/end');
   });

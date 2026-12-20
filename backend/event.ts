@@ -1,10 +1,9 @@
 import fs from 'node:fs';
-import {marked} from 'marked';
-import {TEMPLATE_REGEX} from '../frontend/storylines.ts';
-import type {Action, Operation, StoryConfig, StoryEvent, Trigger} from '../types.ts';
+import type {Action, Operation, StoryEvent, Trigger} from '../types.ts';
 import type {ParseContext} from './expressions.ts';
-import {parseCondition, parseOperation, parseStateAccess} from './expressions.ts';
+import {parseCondition, parseOperation} from './expressions.ts';
 import * as helpers from './helpers.ts';
+import {parseText} from './text.ts';
 
 const TRIGGER_TYPES = ['hard', 'soft'] as const;
 
@@ -21,50 +20,18 @@ export function readEvent(storyPath: string, storylineSlug: string, eventSlug: s
 }
 
 /**
- * Markdown to HTML, with some automatic improvements on text
- */
-function formatText(markdown: string, locale: string): string {
-  let text = marked.parse(markdown, {async: false}).trim();
-  // Do some automatic improvements on text
-  text = text.replace(/---/g, '&mdash;');
-  text = text.replace(/--/g, '&ndash;');
-  text = text.replace(/\.\.\./g, '&hellip;');
-
-  if (locale === 'fr_FR') {
-    text = text.replace(/ !/g, '&nbsp;!');
-    text = text.replace(/ \?/g, '&nbsp;?');
-    text = text.replace(/ :/g, '&nbsp;:');
-    text = text.replace(/ ;/g, '&nbsp;;');
-    text = text.replace(/ »/g, '&nbsp;»');
-    text = text.replace(/« /g, '«&nbsp;');
-  }
-  return text;
-}
-
-/**
  * Build event from YML file
  * @param eventContent raw file content
  * @return event object, not validated yet
  */
-export function buildEvent(
-  eventContent: string,
-  storylineSlug: string,
-  eventSlug: string,
-  storyConfig: Pick<StoryConfig, 'locale'>,
-): RawEvent {
+export function buildEvent(eventContent: string, storylineSlug: string, eventSlug: string): RawEvent {
   if (!helpers.frontMatter.test(eventContent)) {
     throw new Error('Event must be a valid FrontMatter file.');
   }
 
   const fm = helpers.frontMatter<RawEvent>(eventContent);
   const event = fm.attributes || {};
-  // An action's text gets the same treatment as the description
-  for (const action of Object.values((event.actions || {}) as Record<string, RawObject | null>)) {
-    if (typeof action?.text === 'string') {
-      action.text = formatText(action.text, storyConfig.locale);
-    }
-  }
-  event.description = formatText(fm.body, storyConfig.locale);
+  event.description = fm.body.trim();
   event.event = eventSlug;
   event.storyline = storylineSlug;
   event.repeatable = event.repeatable || false;
@@ -143,16 +110,6 @@ function parseOperations(operations: unknown, context: ParseContext): Operation[
   return ((operations || []) as unknown[]).map((o) => parseOperation(o, context));
 }
 
-function parseTemplates(description: string, context: ParseContext): string {
-  return description.replace(TEMPLATE_REGEX, (template, path: string) => {
-    try {
-      return `{{${parseStateAccess(path, context).data.join('.')}}}`;
-    } catch (e) {
-      throw new Error(`Invalid template '${template}': ${(e as Error).message}`, {cause: e});
-    }
-  });
-}
-
 function parseAction(actionObject: RawObject | null, context: ParseContext): Action {
   // actionObject can be null: action has no effect, but this will let the engine choose a new event with a soft condition
   const action: Action = {...actionObject, operations: parseOperations(actionObject?.operations, context)};
@@ -160,7 +117,7 @@ function parseAction(actionObject: RawObject | null, context: ParseContext): Act
     action.condition = parseCondition(actionObject.condition, context);
   }
   if (actionObject?.text) {
-    action.text = parseTemplates(actionObject.text as string, context);
+    action.text = parseText((actionObject.text as string).trim(), context);
   }
   return action;
 }
@@ -183,7 +140,7 @@ export function parseEvent(eventObject: RawEvent): StoryEvent {
 
   const event = {
     ...eventObject,
-    description: parseTemplates(eventObject.description as string, context),
+    description: parseText(eventObject.description as string, context),
     on_display: parseOperations(eventObject.on_display, context),
   } as unknown as StoryEvent;
   if (rawTriggers) {
@@ -202,15 +159,10 @@ export function parseEvent(eventObject: RawEvent): StoryEvent {
  * Retrieve the event for a given story in a given storyline
  * @return a complete event
  */
-export function getEvent(
-  storyPath: string,
-  storylineSlug: string,
-  eventSlug: string,
-  storyConfig: Pick<StoryConfig, 'locale'>,
-): StoryEvent {
+export function getEvent(storyPath: string, storylineSlug: string, eventSlug: string): StoryEvent {
   try {
     const eventContent = readEvent(storyPath, storylineSlug, eventSlug);
-    return parseEvent(validateEvent(buildEvent(eventContent, storylineSlug, eventSlug, storyConfig)));
+    return parseEvent(validateEvent(buildEvent(eventContent, storylineSlug, eventSlug)));
   } catch (e) {
     (e as Error).message = `${storylineSlug}/${eventSlug}: ${(e as Error).message}`;
     throw e;

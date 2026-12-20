@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {parseCondition, parseOperation} from '../../backend/expressions.ts';
+import {parseText} from '../../backend/text.ts';
 import type {StoryBundle, StoryEvent} from '../../types.ts';
 import {checkStory, listEndings} from '../index.ts';
 
@@ -19,7 +20,7 @@ function event(
   return {
     storyline: 'main',
     event: name,
-    description: '',
+    description: [],
     repeatable: options.repeatable ?? false,
     on_display: (options.on_display || []).map((o) => parseOperation(o, ctx)),
     triggers: options.hard ? {hard: trigger} : {soft: trigger},
@@ -65,15 +66,20 @@ describe('checkStory()', () => {
     ]);
   });
 
-  it('should report templates reading variables never set', () => {
+  it('should report text reading variables never set', () => {
     const a = event('a', {});
-    a.description = '<p>{{storylines.main.nmae}}</p>';
-    expect(messages(story(base, a))).toEqual(['error main/a: sl.nmae is read but never set anywhere (typo?)']);
+    a.description = parseText('{{ sl.nmae }}{% if sl.flga %}{% elif sl.ok %}{% else %}{{ sl.lsat }}{% endif %}', ctx);
+    expect(messages(story(base, a))).toEqual([
+      'error main/a: sl.nmae is read but never set anywhere (typo?)',
+      'error main/a: sl.flga is read but never set anywhere (typo?)',
+      'error main/a: sl.ok is read but never set anywhere (typo?)',
+      'error main/a: sl.lsat is read but never set anywhere (typo?)',
+    ]);
   });
 
   it('should report action text templates reading variables never set', () => {
     const a = event('a', {});
-    a.actions = {OK: {operations: [], text: '<p>{{storylines.main.nmae}}</p>'}};
+    a.actions = {OK: {operations: [], text: parseText('{{ sl.nmae }}', ctx)}};
     expect(messages(story(base, a))).toEqual(['error main/a: sl.nmae is read but never set anywhere (typo?)']);
   });
 

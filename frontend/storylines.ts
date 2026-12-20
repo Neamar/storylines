@@ -1,3 +1,4 @@
+import {marked} from 'marked';
 import type {
   AtomicCondition,
   Condition,
@@ -8,12 +9,9 @@ import type {
   StateAccess,
   StoryBundle,
   StoryEvent,
+  TextPart,
   Value,
 } from '../types.ts';
-
-// Defined here, not in types.ts: the browser only loads dist/frontend
-// {{ g.my_variable }} in an event description; compiled to the full path, e.g. {{global.my_variable}}
-export const TEMPLATE_REGEX = /\{\{\s*(.*?)\s*\}\}/g;
 
 export type RespondToEvent = (action: string) => void;
 
@@ -187,18 +185,49 @@ export default class Storylines {
       return this.testCondition(actionData.condition);
     });
 
-    this.callbacks.displayEvent(this.renderDescription(event.description), actions, this.respondToEvent.bind(this));
+    this.callbacks.displayEvent(
+      this.formatText(this.resolveText(event.description)),
+      actions,
+      this.respondToEvent.bind(this),
+    );
   }
 
   /**
-   * Replace each {{path}} with the current value in the state, escaped as HTML
+   * Turn event text into Markdown: values from the state, and the first branch of each {% if %} whose condition is met
    */
-  renderDescription(description: string): string {
-    return description.replace(TEMPLATE_REGEX, (_, path: string) => {
-      const value = this.resolveValue({_type: 'state', data: path.split('.')}) ?? '';
-      const escapes: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
-      return String(value).replace(/[&<>"']/g, (c) => escapes[c]);
-    });
+  resolveText(parts: TextPart[]): string {
+    return parts
+      .map((part) => {
+        if (typeof part === 'string') {
+          return part;
+        }
+        if (this.isStateAccess(part)) {
+          return String(this.resolveValue(part) ?? '');
+        }
+        const branch = part.branches.find((b) => this.testCondition(b.condition));
+        return this.resolveText(branch ? branch.parts : part.else || []);
+      })
+      .join('');
+  }
+
+  /**
+   * Render Markdown to HTML, with some automatic improvements depending on the story locale
+   */
+  formatText(markdown: string): string {
+    let html = marked.parse(markdown, {async: false}).trim();
+    html = html.replace(/---/g, '&mdash;');
+    html = html.replace(/--/g, '&ndash;');
+    html = html.replace(/\.\.\./g, '&hellip;');
+
+    if (this.story.locale === 'fr_FR') {
+      html = html.replace(/ !/g, '&nbsp;!');
+      html = html.replace(/ \?/g, '&nbsp;?');
+      html = html.replace(/ :/g, '&nbsp;:');
+      html = html.replace(/ ;/g, '&nbsp;;');
+      html = html.replace(/ »/g, '&nbsp;»');
+      html = html.replace(/« /g, '«&nbsp;');
+    }
+    return html;
   }
 
   /**
@@ -215,7 +244,7 @@ export default class Storylines {
 
     this.log(`Event ${event.event}: selected ${action}`, this.state);
     if (text && this.callbacks.displayActionText) {
-      this.callbacks.displayActionText(this.renderDescription(text), () => this.nextEvent());
+      this.callbacks.displayActionText(this.formatText(this.resolveText(text)), () => this.nextEvent());
     } else {
       this.nextEvent();
     }

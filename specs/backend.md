@@ -163,14 +163,29 @@ Here are the possible keys:
 * `actions`, an object of available actions for the *Reader*. The only time when this object can be empty is for end events, to finish the story. Each action key is the name that will be displayed. Within this key:
     - `condition`, an optional condition that has to be met for this action to be visible to the *Reader*. See "Conditions & operations" below for details.
     - `operations`, an optional list of operations that will be applied if this action is chosen. See "Conditions & operations" below for details.
-    - `text`, an optional markdown text displayed once this action is chosen, before the next event. It gets the same treatment as the description (text improvements, `{{ }}` templates), and templates show the *State* after the action operations.
+    - `text`, an optional markdown text displayed once this action is chosen, before the next event. It gets the same treatment as the description (text improvements, `{{ }}` and `{% if %}`, see "Dynamic text" below), resolved against the *State* after the action operations.
     - An action can also be left empty (`"Continue":` with nothing after it): choosing it changes nothing, and the next event is picked.
 * `repeatable`, a boolean, defaults to `false`. A non-repeatable event is guaranteed to only be displayed once to the user. Beware of repeatable events with a hard trigger: if their condition stays true, they will be displayed forever.
 
 The markdown text will be parsed with [marked](https://www.npmjs.com/package/marked). Some text improvements might be done automatically (`--` to `–`, '...' to '…', etc.)
 Depending on the selected locale, some automatic improvements can also be made to your text.
 
-To display a value from the *State*, write a state access between double braces: `You have {{ r.gold }} gold, captain {{ sl.captain_name }}.` Only state accesses are allowed, not expressions or conditions. In the bundle, each template is stored with its full path (`{{resources.gold}}`, `{{storylines.my_storyline.captain_name}}`).
+### Dynamic text
+To display a value from the *State*, write a state access between double braces: `You have {{ r.gold }} gold, captain {{ sl.captain_name }}.` Only state accesses are allowed, not expressions. The value is inserted before the Markdown is rendered, so a value can contain Markdown or HTML.
+
+To display some text only under a condition, use `{% if %}`, any number of `{% elif %}`, an optional `{% else %}` and `{% endif %}`. Conditions use the same syntax as triggers (see "Conditions & operations" below), and blocks can be nested:
+
+```markdown
+{% if sl.olrik_met AND r.gold > 10 %}
+Olrik waves at you.
+{% elif sl.olrik_met %}
+Olrik ignores you.
+{% else %}
+A one-eyed man stares at you.
+{% endif %}
+```
+
+A tag alone on its line is removed with its line break. An invalid state access or condition, a missing `{% endif %}`, or an `elif` or `else` out of place fails the compilation.
 
 ## Conditions & operations
 Both are short expressions referencing the *State* and constant values.
@@ -261,7 +276,7 @@ It is one big JSON containing all the data properly formatted.
 
 All the keys from the *Story Config* are first-level keys in the *Story bundle* (`version`, `story_title`, ...). The config FrontMatter content is stored under `story_description`.
 
-In addition, a key named `events` holds an array of all the storylines. Similarly to the config, every event YML file is converted to JSON (with shorthand modifiers replaced), with an additional `storyline` key containing the current storyline slug, and `event` key containing the current event slug. The event FrontMatter content is stored under `description`.
+In addition, a key named `events` holds an array of all the storylines. Similarly to the config, every event YML file is converted to JSON (with shorthand modifiers replaced), with an additional `storyline` key containing the current storyline slug, and `event` key containing the current event slug. The event FrontMatter content is stored under `description`, as a list of parts: a string is Markdown, a state access (with its full path) is a value to display, and `{"_type": "if", "branches": [{"condition": ..., "parts": [...]}], "else": [...]}` is a conditional block, `else` being optional. The Markdown is rendered by the player, once the parts are resolved.
 Conditions and operations are parsed into the structures described in [`types.ts`](../types.ts):
 
 * an operation is `{lhs, operator, rhs}`, where `lhs` is always the state element being changed (for `APPEND TO` and `REMOVE FROM`, the list);

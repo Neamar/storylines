@@ -47,14 +47,23 @@ export interface Trigger {
 export interface Action {
   condition?: Condition;
   operations: Operation[];
-  // HTML shown once the action is picked, before the next event
-  text?: string;
+  // Shown once the action is picked, before the next event
+  text?: TextPart[];
+}
+
+// Event text: Markdown pieces, values from the state, and conditional blocks, resolved when the event is displayed
+export type TextPart = string | StateAccess | ConditionalText;
+
+export interface ConditionalText {
+  _type: 'if';
+  branches: {condition: Condition; parts: TextPart[]}[];
+  else?: TextPart[];
 }
 
 export interface StoryEvent {
   storyline: string;
   event: string;
-  description: string;
+  description: TextPart[];
   repeatable: boolean;
   on_display: Operation[];
   triggers: {hard?: Trigger; soft?: Trigger};
