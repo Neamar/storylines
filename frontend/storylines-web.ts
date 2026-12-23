@@ -1,5 +1,5 @@
-import type {StoryBundle} from '../types.ts';
-import type {Callbacks} from './storylines.ts';
+import type {Resource, StoryBundle} from '../types.ts';
+import type {Callbacks, ResourceChange} from './storylines.ts';
 import Storylines from './storylines.ts';
 
 declare global {
@@ -10,24 +10,39 @@ declare global {
 
 function createButton(label: string, onClick: () => void): HTMLButtonElement {
   const button = document.createElement('button');
-  button.className = 'btn btn-primary btn-lg btn-block btn-outline-primary';
   button.type = 'button';
   button.textContent = label;
-  button.addEventListener('click', (e) => {
-    e.preventDefault();
-    onClick();
-  });
+  button.addEventListener('click', onClick);
   return button;
 }
 
-// Display an event in the Jumbotron
-const displayEvent: Callbacks['displayEvent'] = (description, actions, respondToEvent) => {
-  const jumbotron = document.createElement('div');
-  jumbotron.className = 'jumbotron';
-  const text = document.createElement('div');
-  text.innerHTML = description;
-  const buttons = document.createElement('div');
-  buttons.className = 'btn-group-vertical container';
+function createDiv(className: string, html = ''): HTMLDivElement {
+  const div = document.createElement('div');
+  div.className = className;
+  div.innerHTML = html;
+  return div;
+}
+
+function formatResource(definition: Resource, value: unknown): string {
+  return definition.format.replace('%s', String(value));
+}
+
+// "Gold: 10 → 12 coins", the unit only on the new value
+function createChanges(changes: ResourceChange[]): HTMLUListElement {
+  const list = document.createElement('ul');
+  list.className = 'resource-changes';
+  for (const {resource, before, after} of changes) {
+    const definition = window.storyline.resources[resource];
+    const item = document.createElement('li');
+    item.textContent = `${definition.display_name}: ${before} → ${formatResource(definition, after)}`;
+    list.append(item);
+  }
+  return list;
+}
+
+const displayEvent: Callbacks['displayEvent'] = (description, actions, respondToEvent, changes) => {
+  const event = createDiv('event-text', description);
+  const buttons = createDiv('actions');
   buttons.append(
     ...actions.map((action) => {
       // Keep only the picked action, disabled, so the choice stays visible above its text
@@ -39,25 +54,29 @@ const displayEvent: Callbacks['displayEvent'] = (description, actions, respondTo
       return button;
     }),
   );
-  jumbotron.append(text, buttons);
 
-  document.getElementById('event')!.replaceChildren(jumbotron);
+  document
+    .getElementById('event')!
+    .replaceChildren(...(changes.length ? [createChanges(changes)] : []), event, buttons);
+  window.scrollTo(0, 0);
 };
 
-// Show the text of the picked action under its button
-const displayActionText: Callbacks['displayActionText'] = (actionText, next) => {
-  const buttons = document.querySelector('#event .btn-group-vertical')!;
-  const text = document.createElement('div');
-  text.className = 'action-text mt-3';
-  text.innerHTML = actionText;
+// Show the text of the picked action and what it changed under its button, unless there is nothing to show
+const displayActionText: Callbacks['displayActionText'] = (actionText, next, changes) => {
+  if (!actionText && !changes.length) {
+    next();
+    return;
+  }
   const label = window.storyline.story.locale === 'fr_FR' ? 'Continuer' : 'Next';
-  const nextButtons = document.createElement('div');
-  nextButtons.className = 'btn-group-vertical container';
-  nextButtons.append(createButton(label, next));
-  buttons.after(text, nextButtons);
+  const nextButtons = createDiv('actions');
+  const nextButton = createButton(label, next);
+  nextButtons.append(nextButton);
+  document
+    .querySelector('#event .actions')!
+    .after(createDiv('action-text', actionText), ...(changes.length ? [createChanges(changes)] : []), nextButtons);
+  nextButton.focus();
 };
 
-// Update the resources values
 const displayResources: Callbacks['displayResources'] = (resourcesDefinition, resourcesValues) => {
   const holders = Object.keys(resourcesDefinition).map((r) => {
     const definition = resourcesDefinition[r];
@@ -66,7 +85,7 @@ const displayResources: Callbacks['displayResources'] = (resourcesDefinition, re
     const name = document.createElement('span');
     name.className = 'resource-name';
     name.textContent = definition.display_name;
-    holder.append(name, `: ${definition.format.replace('%s', String(resourcesValues[r]))} `);
+    holder.append(name, `: ${formatResource(definition, resourcesValues[r])}`);
     return holder;
   });
 
@@ -74,19 +93,16 @@ const displayResources: Callbacks['displayResources'] = (resourcesDefinition, re
 };
 
 function startStory(story: StoryBundle): void {
-  const storyline = new Storylines(story, {displayEvent, displayResources, displayActionText});
-  storyline.verbose = true;
-  window.storyline = storyline;
-  storyline.start();
+  document.documentElement.lang = story.locale.split('_')[0];
+  window.storyline = new Storylines(story, {displayEvent, displayResources, displayActionText});
+  window.storyline.start();
 
   for (const e of document.getElementsByClassName('story-title')) {
-    e.textContent = storyline.title;
+    e.textContent = window.storyline.title;
   }
 }
 
-// Download the story, and start!
-const storyUrl = document.location.hash ? document.location.hash.substring(1) : './story.json';
-fetch(storyUrl)
+fetch('./story.json')
   .then((r) => r.json())
   .then(startStory)
   .catch((e) => {
