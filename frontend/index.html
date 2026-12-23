@@ -1,54 +1,19 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Required meta tags -->
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="./storyline.css">
     <title class="story-title">Storylines</title>
   </head>
   <body>
-    <nav class="navbar navbar-expand-sm navbar-dark bg-dark fixed-bottom">
-      <span class="navbar-brand story-title">Storylines</span>
-      <span class="navbar-text mr-auto" id="resources">
-      </span>
-      <div class="nav nav-tabs" id="nav-tab" role="tablist">
-        <a class="nav-item nav-link active" id="nav-story-tab" data-toggle="tab" href="#nav-story" role="tab" aria-controls="nav-story" aria-selected="true">Story</a>
-        <a class="nav-item nav-link" id="nav-debug-tab" data-toggle="tab" href="#nav-debug" role="tab" aria-controls="nav-debug" aria-selected="false">Debug</a>
-      </div>
-    </nav>
-
-    <h1 class="story-title">Storylines</h1>
-      <div class="tab-content">
-        <div class="container tab-pane fade show active" id="nav-story" role="tabpanel" aria-labelledby="nav-story-tab">
-          <div id="event">
-          </div>
-        </div>
-
-        <div class="container tab-pane fade" id="nav-debug" role="tabpanel" aria-labelledby="nav-debug-tab">
-          <div class="btn-group-vertical container">
-            <button type="button" class="btn btn-primary btn-lg btn-block btn-outline-primary mb-1" id="debug-next-event">nextEvent()</button>
-          </div>
-          <input type="text" class="form-control mb-1" id="debug-state-title" placeholder="State name" list="debug-available-states">
-          <datalist id="debug-available-states"></datalist>
-          <div class="mb-5">
-            <button type="button" class="btn btn-primary btn-block btn-outline-primary" id="debug-state-save">Save current state</button>
-            <button type="button" class="btn btn-primary btn-block btn-outline-primary" id="debug-state-load">Load state</button>
-          </div>
-          <textarea id="debug-state"></textarea>
-        </div>
-      </div>
+    <header>
+      <h1 class="story-title">Storylines</h1>
+    </header>
+    <main id="event"></main>
+    <footer id="resources"></footer>
 
     <script type="importmap">{"imports": {"marked": "./marked.esm.js"}}</script>
     <script type="module" src="./storylines-web.js"></script>
-    <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
-    <script src="debug.js"></script>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
-    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
   </body>
 </html>

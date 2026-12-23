@@ -1,13 +1,86 @@
+/* Stories can restyle the player by overriding these variables */
+:root {
+  --text: #222;
+  --background: #fbf8f1;
+  --muted: #777;
+  --accent: #6b3e26;
+  --accent-text: #fff;
+  --font: Georgia, "Times New Roman", serif;
+  --font-ui: system-ui, sans-serif;
+  --font-changes: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  --width: 40rem;
+}
+
+body {
+  margin: 0 auto;
+  padding: 1rem 1rem 5rem;
+  max-width: var(--width);
+  color: var(--text);
+  background: var(--background);
+  font: 1.125rem / 1.6 var(--font);
+}
+
+h1 {
+  font-size: 1.6rem;
+  text-align: center;
+}
+
 blockquote {
-  padding-left: 25px;
+  margin-left: 0;
+  padding-left: 1.5rem;
+  border-left: 3px solid var(--muted);
 }
 
-.btn {
-  white-space: normal;
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1.5rem 0;
 }
 
-#debug-state {
-  font-family: monospace;
-  width: 100%;
-  height: 700px;
+.actions button {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--accent);
+  background: transparent;
+  font: 1rem var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.actions button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.actions button:enabled:is(:hover, :focus-visible) {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.resource-changes {
+  padding: 0.5rem 1rem;
+  border-left: 3px solid var(--accent);
+  list-style: none;
+  font: 0.9rem var(--font-changes);
+}
+
+#resources {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  padding: 0.5rem 1rem;
+  color: var(--background);
+  background: var(--text);
+  font: 0.9rem var(--font-ui);
+}
+
+.resource-name {
+  opacity: 0.7;
 }

@@ -20,7 +20,7 @@ const version = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'
 
 // The files making up the player page, from frontend/ and dist/frontend/
 function playerFiles(): string[] {
-  const statics = ['index.html', 'storyline.css', 'debug.js'].map((f) => path.join(packageRoot, 'frontend', f));
+  const statics = ['index.html', 'storyline.css'].map((f) => path.join(packageRoot, 'frontend', f));
   const compiled = path.join(packageRoot, 'dist', 'frontend');
   const scripts = fs
     .readdirSync(compiled)
