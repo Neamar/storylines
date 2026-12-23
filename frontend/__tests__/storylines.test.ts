@@ -148,16 +148,16 @@ describe('Storylines', () => {
         expect(stubStoryline.resolveValue(buildState(['global', 'foo']))).toEqual('bar');
       });
 
-      it('should resolve invalid state access (last level) to undefined', () => {
+      it('should resolve invalid state access (last level) to null', () => {
         stubStoryline.state.global = getFooEqualBarState();
 
-        expect(stubStoryline.resolveValue(buildState(['global', 'fizz']))).toBeUndefined();
+        expect(stubStoryline.resolveValue(buildState(['global', 'fizz']))).toBeNull();
       });
 
-      it('should resolve invalid state access (before last level) to undefined', () => {
+      it('should resolve invalid state access (before last level) to null', () => {
         stubStoryline.state.global = getFooEqualBarState();
 
-        expect(stubStoryline.resolveValue(buildState(['buzz', 'fizz']))).toBeUndefined();
+        expect(stubStoryline.resolveValue(buildState(['buzz', 'fizz']))).toBeNull();
       });
     });
 
@@ -253,7 +253,7 @@ describe('Storylines', () => {
           });
         }
 
-        expect(deferred).toThrow(/Can't apply compound operator on undefined/i);
+        expect(deferred).toThrow(/Can't apply compound operator on a missing value/i);
       });
 
       it('should work on += operator when rhs is a state access', () => {
@@ -296,7 +296,7 @@ describe('Storylines', () => {
           });
         }
 
-        expect(deferred).toThrow(/Can't apply compound operator on undefined/i);
+        expect(deferred).toThrow(/Can't apply compound operator on a missing value/i);
       });
 
       it('should work on *= operator', () => {
@@ -414,6 +414,31 @@ describe('Storylines', () => {
           });
         }
         expect(deferred()).toBeFalsy();
+      });
+
+      it('should treat a missing value as null', () => {
+        stubStoryline.state.global = {foo: 'bar', empty: null};
+        const test = (path: string, operator: '==' | '!=') =>
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: buildState(['global', path]),
+            operator,
+            rhs: null,
+          });
+
+        expect(test('fizz', '==')).toBe(true);
+        expect(test('empty', '==')).toBe(true);
+        expect(test('foo', '==')).toBe(false);
+        expect(test('fizz', '!=')).toBe(false);
+        expect(test('foo', '!=')).toBe(true);
+        expect(
+          stubStoryline.testAtomicCondition({
+            _type: 'atomic_condition',
+            lhs: buildState(['buzz', 'fizz']),
+            operator: '==',
+            rhs: null,
+          }),
+        ).toBe(true);
       });
 
       it('should apply == operator', () => {

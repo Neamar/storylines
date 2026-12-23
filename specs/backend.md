@@ -209,7 +209,7 @@ condition: sl.has_church AND (r.gold > 100 OR NOT "Olrik" IN g.officers)
 * A state access on its own means "is `true`": `sl.has_church` is `sl.has_church == true`.
 * Comparisons can be combined with `NOT`, `AND` and `OR` (uppercase), and grouped with parentheses. `NOT` binds tighter than `AND`, which binds tighter than `OR`: `a OR b AND NOT c` is `a OR (b AND (NOT c))`.
 
-Accessing a missing value in a condition is not an error, but a missing value is not equal to anything, not even `null`. So `NOT sl.has_church` is true until `sl.has_church = true` is applied, but `sl.has_church == null` is false.
+Accessing a missing value (a variable never set) is not an error: its value is `null`. So `NOT sl.has_church` is true until `sl.has_church = true` is applied, `g.chapter == null` is true until `g.chapter` holds a value (any value, `false` and `0` included), and `g.chapter != null` is true from then on. Setting a variable to `null` makes it equal to a missing one; using a missing value on the right of an operation assigns `null`.
 
 Comparisons are strict: `1 == "1"` is false.
 
