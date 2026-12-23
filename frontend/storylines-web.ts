@@ -1,7 +1,7 @@
 import type {Resource, StoryBundle} from '../types.ts';
+import {decodeState, encodeState} from './state-url.ts';
 import type {Callbacks, ResourceChange} from './storylines.ts';
 import Storylines from './storylines.ts';
-import {decodeState, encodeState} from './state-url.ts';
 
 declare global {
   interface Window {
