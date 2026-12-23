@@ -34,6 +34,11 @@ header {
   font: 0.85rem var(--font-ui);
 }
 
+.read {
+  opacity: 0.65;
+  transition: opacity 0.3s;
+}
+
 blockquote {
   margin-left: 0;
   padding-left: 1.5rem;
