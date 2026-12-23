@@ -111,14 +111,15 @@ While writing, `npx storylines local path/to/story/` serves the story on http://
 Within the *storylines/* folder, the *Story writer* will put all his *Storylines* and *Events*.
 
 Every *Storyline* is a folder within the *storylines/* main folder.
-A storyline name **must** be slugified (no special characters, must start with an alpha character, all lower cased, spaces replaced by the `_` symbol).
+A storyline name **must** be slugified (no special characters, must start with an alpha character, all lower cased, spaces replaced by the `_` symbol), or the compiler fails.
+Folders whose name starts with `.` are ignored, and so are files directly in *storylines/*.
 
 ### Events
 In a *Storyline* folder (`/storylines/{storyline-slug}/`), the *Story writer* will create as many *Events* files as he wants.
 
-The event file name **must** be a proper slug (no special characters, must start with an alpha character, all lower cased, spaces replaced by the `_` symbol). Extension for event file is `.md`.
+The event file name **must** be a proper slug (no special characters, must start with an alpha character, all lower cased, spaces replaced by the `_` symbol). Extension for event file is `.md`. Any other `.md` file makes the compiler fail, except `README.md`, which is ignored: use it for notes about a storyline. Files with another extension are ignored.
 
-Files whose name is not a slug (for instance `README.md` or `_notes.md`) are ignored by the compiler: use them for notes about a storyline.
+To order files and folders in a file explorer, prefix their name with digits and `-`: the prefix isn't part of the slug. `storylines/01-embarquement/02-introduction.md` is the event `introduction` of the storyline `embarquement`, read as `s.embarquement.x`. Use leading zeros (`01-`), or `10-` sorts before `2-`. The prefix is only for writers: it changes nothing in the story, and renumbering files doesn't break saved games. Two files (or two folders) giving the same slug make the compiler fail.
 
 An event file looks like this:
 

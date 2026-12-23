@@ -13,8 +13,8 @@ type RawObject = Record<string, unknown>;
  * Retrieve the YML for a given event from disk
  * @return raw file content
  */
-export function readEvent(storyPath: string, storylineSlug: string, eventSlug: string): string {
-  return fs.readFileSync(`${storyPath}/${storylineSlug}/${eventSlug}.md`).toString();
+export function readEvent(eventPath: string): string {
+  return fs.readFileSync(eventPath).toString();
 }
 
 /**
@@ -141,9 +141,9 @@ export function parseEvent(eventObject: RawEvent): StoryEvent {
  * Retrieve the event for a given story in a given storyline
  * @return a complete event
  */
-export function getEvent(storyPath: string, storylineSlug: string, eventSlug: string): StoryEvent {
+export function getEvent(eventPath: string, storylineSlug: string, eventSlug: string): StoryEvent {
   try {
-    const eventContent = readEvent(storyPath, storylineSlug, eventSlug);
+    const eventContent = readEvent(eventPath);
     return parseEvent(validateEvent(buildEvent(eventContent, storylineSlug, eventSlug)));
   } catch (e) {
     (e as Error).message = `${storylineSlug}/${eventSlug}: ${(e as Error).message}`;
