@@ -10,6 +10,9 @@ All the resources defined within the config are displayed somewhere visible at a
 
 The *Story* can now begin, it's Story time.
 
+## Progress in the URL
+After every choice, the *State* (once the action operations are applied, before the next event is picked) is saved in the URL, after `#`, as base64url-encoded JSON. Opening that URL resumes the *Story* from there, and the browser's back button returns to the previous event, to make another choice. An unreadable *State* starts the *Story* over.
+
 ## Story time
 ### Picking an event
 The engine iterates over all the *Events*, and lists those with a matching trigger (non-repeatable events already displayed are left out).

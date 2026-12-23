@@ -2,7 +2,7 @@
 :root {
   --text: #222;
   --background: #fbf8f1;
-  --muted: #777;
+  --muted: #666;
   --accent: #6b3e26;
   --accent-text: #fff;
   --font: Georgia, "Times New Roman", serif;
@@ -21,8 +21,17 @@ body {
 }
 
 h1 {
+  margin-bottom: 0.25rem;
   font-size: 1.6rem;
+}
+
+header {
   text-align: center;
+}
+
+#restart {
+  color: var(--muted);
+  font: 0.85rem var(--font-ui);
 }
 
 blockquote {
