@@ -15,8 +15,8 @@ The author reads the story with `npx storylines local .` (http://localhost:3000/
 
 ## Files
 - `storyline.config.yml`: title, locale, description and resources (the values always shown to the reader).
-- `storylines/<storyline>/<event>.md`: one file per event, grouped by storyline (a narrative arc). Names are lowercase slugs: `olafur_missing/introduction_2.md`.
-- `storylines/<storyline>/README.md`: notes about a storyline, ignored by the compiler (any file whose name isn't a slug is ignored).
+- `storylines/<storyline>/<event>.md`: one file per event, grouped by storyline (a narrative arc). Names are lowercase slugs: `olafur_missing/introduction_2.md`. A prefix like `01-` orders files and folders without being part of the slug: `01-olafur_missing/02-introduction.md` is still `olafur_missing/introduction`.
+- `storylines/<storyline>/README.md`: notes about a storyline, ignored by the compiler. Any other `.md` file whose name isn't a slug fails the compilation.
 
 ## Event format
 ```markdown

@@ -18,7 +18,7 @@ describe('event file', () => {
 
   describe('readEvent()', () => {
     it('should read event from disk', () => {
-      var r = event.readEvent(`${import.meta.dirname}/mocks/storylines`, 'test_storyline_1', 'event_1_1');
+      var r = event.readEvent(`${import.meta.dirname}/mocks/storylines/test_storyline_1/event_1_1.md`);
 
       expect(r).toContain('trigger:');
       expect(r).toContain('g.test');
@@ -26,7 +26,7 @@ describe('event file', () => {
     });
 
     it('should read event from disk (other storyline)', () => {
-      var r = event.readEvent(`${import.meta.dirname}/mocks/storylines`, 'test_storyline_2', 'event_2_1');
+      var r = event.readEvent(`${import.meta.dirname}/mocks/storylines/test_storyline_2/event_2_1.md`);
 
       expect(r).toContain('trigger:');
       expect(r).toContain('g.test');
@@ -526,7 +526,13 @@ TEST
 
   describe('getEvent()', () => {
     it('should read and parse event from disk', () => {
-      expect(event.getEvent(`${import.meta.dirname}/mocks/storylines`, 'test_storyline_1', 'event_1_1')).toEqual({
+      expect(
+        event.getEvent(
+          `${import.meta.dirname}/mocks/storylines/test_storyline_1/event_1_1.md`,
+          'test_storyline_1',
+          'event_1_1',
+        ),
+      ).toEqual({
         event: 'event_1_1',
         storyline: 'test_storyline_1',
         description: ['Potentially multiline, markdown description of your event'],
