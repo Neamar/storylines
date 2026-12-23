@@ -1,9 +1,14 @@
 // Play a story in the terminal, following a list of choices. The same choices always give the same story.
+import {parseOperation} from '../backend/expressions.ts';
 import Storylines from '../frontend/storylines.ts';
 import type {State, StoryBundle} from '../types.ts';
 
 export interface PlayOptions {
   choices: number[];
+  // Operations applied to the initial state before playing, e.g. 'g.cook = "fox"'
+  set?: string[];
+  // Only print from the first display of this storyline/event, or 'last' for the last event
+  from?: string;
 }
 
 export interface PlayResult {
@@ -43,16 +48,70 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
+const SHORT: Record<string, string> = {global: 'g', resources: 'r', storylines: 's'};
+
+// Every leaf of the state as 'r.gold' => 10, leaving out viewed_events
+function flatten(value: unknown, path: string, out: Map<string, string>): Map<string, string> {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    for (const [k, v] of Object.entries(value)) {
+      if (path || k in SHORT) {
+        flatten(v, path ? `${path}.${k}` : SHORT[k], out);
+      }
+    }
+  } else {
+    out.set(path, JSON.stringify(value));
+  }
+  return out;
+}
+
+// 'g.cook="fox"' loses its quotes in the shell: read an unparsable value after = as a string
+function parseSet(set: string) {
+  try {
+    return parseOperation(set);
+  } catch (e) {
+    const match = set.match(/^\s*([\w.]+)\s*=\s*(.*)$/);
+    if (!match) {
+      throw new Error(`Invalid --set '${set}': ${(e as Error).message}`);
+    }
+    return parseOperation(`${match[1]} = ${JSON.stringify(match[2])}`);
+  }
+}
+
 export function play(story: StoryBundle, options: PlayOptions): PlayResult {
   const lines: string[] = [];
   let description = '';
   let actions: string[] = [];
-  const storyline = new Storylines(story, {
+  // Start of each event in lines, to print from a given event
+  const eventStarts: {slug: string; line: number}[] = [];
+  // Changes made by on_display, printed under the event title
+  let displayChanges: string[] = [];
+  let picking = false;
+  // The constructor already calls displayResources, before the initial state is final
+  let ready = false;
+  let snapshot = new Map<string, string>();
+  const storyline: Storylines = new Storylines(story, {
     displayEvent: (d, a) => {
       description = d;
       actions = a;
     },
-    displayResources: () => {},
+    // Called after every batch of operations: the action's, then the next event's on_display
+    displayResources: () => {
+      if (!ready) {
+        return;
+      }
+      const current = flatten(storyline.state, '', new Map());
+      const changes = [...new Set([...snapshot.keys(), ...current.keys()])]
+        .sort()
+        .filter((k) => snapshot.get(k) !== current.get(k))
+        .map((k) => `  ${k}: ${snapshot.get(k) ?? '(unset)'} → ${current.get(k) ?? '(unset)'}`);
+      snapshot = current;
+      if (picking) {
+        lines.push(...changes, ...(changes.length ? [''] : []));
+        picking = false;
+      } else {
+        displayChanges = changes;
+      }
+    },
     displayActionText: (text, next) => {
       lines.push(htmlToText(text), '');
       next();
@@ -60,10 +119,30 @@ export function play(story: StoryBundle, options: PlayOptions): PlayResult {
   });
 
   const showEvent = () => {
-    lines.push(`## ${storyline.getEventSlug(storyline.currentEvent!)}`, '', htmlToText(description), '');
+    const slug = storyline.getEventSlug(storyline.currentEvent!);
+    eventStarts.push({slug, line: lines.length});
+    lines.push(
+      `## ${slug}`,
+      '',
+      ...displayChanges,
+      ...(displayChanges.length ? [''] : []),
+      htmlToText(description),
+      '',
+    );
+    displayChanges = [];
+  };
+
+  const transcript = () => {
+    const start = options.from === 'last' ? eventStarts.at(-1) : eventStarts.find((e) => e.slug === options.from);
+    return lines.slice(options.from ? (start?.line ?? 0) : 0).join('\n');
   };
 
   try {
+    for (const set of options.set ?? []) {
+      storyline.applyOperation(parseSet(set));
+    }
+    snapshot = flatten(storyline.state, '', new Map());
+    ready = true;
     storyline.start();
     showEvent();
     for (const choice of options.choices) {
@@ -74,13 +153,14 @@ export function play(story: StoryBundle, options: PlayOptions): PlayResult {
         throw new Error(`Choice ${choice} doesn't exist here, valid choices are 0 to ${actions.length - 1}`);
       }
       lines.push(`> [${choice}] ${actions[choice]}`, '');
+      picking = true;
       storyline.respondToEvent(actions[choice]);
       showEvent();
     }
   } catch (e) {
     const error = (e as Error).message;
     lines.push(`ERROR: ${error}`);
-    return {transcript: lines.join('\n'), state: storyline.state, ended: true, error};
+    return {transcript: transcript(), state: storyline.state, ended: true, error};
   }
 
   if (actions.length === 0) {
@@ -89,5 +169,11 @@ export function play(story: StoryBundle, options: PlayOptions): PlayResult {
     lines.push('Available choices:', ...actions.map((a, i) => `  [${i}] ${a}`));
   }
 
-  return {transcript: lines.join('\n'), state: storyline.state, ended: actions.length === 0};
+  if (options.from && options.from !== 'last' && !eventStarts.some((e) => e.slug === options.from)) {
+    const error = `Event ${options.from} was never displayed`;
+    lines.push(`ERROR: ${error}`);
+    return {transcript: lines.join('\n'), state: storyline.state, ended: actions.length === 0, error};
+  }
+
+  return {transcript: transcript(), state: storyline.state, ended: actions.length === 0};
 }

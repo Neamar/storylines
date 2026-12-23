@@ -60,7 +60,42 @@ describe('play()', () => {
   it('should print the action text before the next event', () => {
     const start = {...story.events[0], actions: {OK: {...story.events[0].actions!.OK, text: ['Done.']}}};
     const result = play({...story, events: [start, story.events[1]]}, {choices: [0]});
-    expect(result.transcript).toContain('> [0] OK\n\nDone.\n\n## main/end');
+    expect(result.transcript).toContain('> [0] OK\n\n  g.test: (unset) → false\n\nDone.\n\n## main/end');
+  });
+
+  it('should print what each choice and each on_display changed', () => {
+    const start = {...story.events[0], on_display: [parseOperation('r.gold = 5')]};
+    const ops = ['r.gold -= 2', '"a" APPEND TO s.main.list', 'g.test = false'].map((o) => parseOperation(o));
+    start.actions = {OK: {operations: ops}};
+    const withState = {...story, default_state: {...story.default_state, storylines: {main: {list: []}}}};
+    const result = play({...withState, events: [start, story.events[1]]}, {choices: [0]});
+    expect(result.transcript).toMatch(/^## main\/start\n\n {2}r\.gold: \(unset\) → 5\n\nStart/);
+    expect(result.transcript).toContain(
+      '> [0] OK\n\n  g.test: (unset) → false\n  r.gold: 5 → 3\n  s.main.list: [] → ["a"]\n\n## main/end',
+    );
+  });
+
+  it('should only print from the given event', () => {
+    expect(play(story, {choices: [0], from: 'last'}).transcript).toBe('## main/end\n\nEnd\n\n(end of the story)');
+    expect(play(story, {choices: [0], from: 'main/end'}).transcript).toMatch(/^## main\/end/);
+    expect(play(story, {choices: [], from: 'last'}).transcript).toMatch(/^## main\/start[\s\S]*\[0\] OK$/);
+  });
+
+  it('should report a --from event never displayed', () => {
+    const result = play(story, {choices: [], from: 'main/end'});
+    expect(result.error).toBe('Event main/end was never displayed');
+  });
+
+  it('should set the initial state before playing, without printing it as a change', () => {
+    const result = play(story, {choices: [], set: ['g.test=false', 'r.gold=10', 'g.cook=fox', 'g.name="a b"']});
+    expect(result.transcript).toMatch(/^## main\/end\n\nEnd/);
+    expect(result.state.global).toEqual({test: false, cook: 'fox', name: 'a b'});
+    expect(result.state.resources.gold).toBe(10);
+  });
+
+  it('should report an invalid --set', () => {
+    expect(play(story, {choices: [], set: ['nope']}).error).toMatch(/Invalid --set 'nope'/);
+    expect(play(story, {choices: [], set: ['s.missing.x = 1']}).error).toMatch(/non-existing path/);
   });
 
   it('should report invalid choices without losing the transcript', () => {
