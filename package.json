@@ -1,12 +1,12 @@
 {
   "name": "storylines",
-  "version": "9.0.0",
+  "version": "10.0.0",
   "description": "Will you go down a hole or up a hill?",
   "type": "module",
   "main": "dist/backend/compile.js",
   "types": "dist/backend/compile.d.ts",
   "bin": {
-    "storylines": "./dist/bin/storylines.js"
+    "storylines": "dist/bin/storylines.js"
   },
   "files": [
     "dist",
