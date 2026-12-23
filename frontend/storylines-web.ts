@@ -28,23 +28,33 @@ const displayEvent: Callbacks['displayEvent'] = (description, actions, respondTo
   text.innerHTML = description;
   const buttons = document.createElement('div');
   buttons.className = 'btn-group-vertical container';
-  buttons.append(...actions.map((action) => createButton(action, () => respondToEvent(action))));
+  buttons.append(
+    ...actions.map((action) => {
+      // Keep only the picked action, disabled, so the choice stays visible above its text
+      const button = createButton(action, () => {
+        button.disabled = true;
+        buttons.replaceChildren(button);
+        respondToEvent(action);
+      });
+      return button;
+    }),
+  );
   jumbotron.append(text, buttons);
 
   document.getElementById('event')!.replaceChildren(jumbotron);
 };
 
-// Replace the buttons of the current event with the text of the picked action
+// Show the text of the picked action under its button
 const displayActionText: Callbacks['displayActionText'] = (actionText, next) => {
   const buttons = document.querySelector('#event .btn-group-vertical')!;
   const text = document.createElement('div');
-  text.className = 'action-text';
+  text.className = 'action-text mt-3';
   text.innerHTML = actionText;
   const label = window.storyline.story.locale === 'fr_FR' ? 'Continuer' : 'Next';
   const nextButtons = document.createElement('div');
   nextButtons.className = 'btn-group-vertical container';
   nextButtons.append(createButton(label, next));
-  buttons.replaceWith(document.createElement('hr'), text, nextButtons);
+  buttons.after(text, nextButtons);
 };
 
 // Update the resources values

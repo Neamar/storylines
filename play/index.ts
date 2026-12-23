@@ -113,7 +113,9 @@ export function play(story: StoryBundle, options: PlayOptions): PlayResult {
       }
     },
     displayActionText: (text, next) => {
-      lines.push(htmlToText(text), '');
+      if (text) {
+        lines.push(htmlToText(text), '');
+      }
       next();
     },
   });

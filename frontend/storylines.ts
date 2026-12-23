@@ -15,11 +15,25 @@ import type {
 
 export type RespondToEvent = (action: string) => void;
 
+// A resource whose value was changed by an action or an on_display
+export interface ResourceChange {
+  resource: string;
+  before: unknown;
+  after: unknown;
+}
+
 export interface Callbacks {
-  displayEvent: (description: string, actions: string[], respondToEvent: RespondToEvent) => void;
+  // changes: what the event's on_display did to the resources
+  displayEvent: (
+    description: string,
+    actions: string[],
+    respondToEvent: RespondToEvent,
+    changes: ResourceChange[],
+  ) => void;
   displayResources: (resources: Record<string, Resource>, values: Record<string, unknown>) => void;
-  // Show the text of the picked action, then call next() to move on. Without it, the text is skipped.
-  displayActionText?: (text: string, next: () => void) => void;
+  // Called once an action is picked, with its text ('' if none) and what it did to the resources: call next() to move on.
+  // Without it, the engine moves on at once.
+  displayActionText?: (text: string, next: () => void, changes: ResourceChange[]) => void;
 }
 
 interface ResolvedPath {
@@ -122,11 +136,6 @@ export default class Storylines {
    * Displays the matching event with the highest trigger weight.
    */
   nextEvent(): void {
-    if (this.currentEvent && !this.currentEvent.repeatable) {
-      // Event isn't repeatable, store it to make sure we don't pick it again.
-      this.state.viewed_events![this.getEventSlug(this.currentEvent)] = true;
-    }
-
     const events = this.listAvailableEvents();
     this.log('Matching events: ', events);
     if (events.length > 0) {
@@ -142,8 +151,12 @@ export default class Storylines {
    */
   moveToEvent(event: StoryEvent): void {
     this.currentEvent = event;
+    // Recorded as soon as displayed, so the state alone says which events are left
+    if (!event.repeatable) {
+      this.state.viewed_events![this.getEventSlug(event)] = true;
+    }
 
-    this.applyOperations(event.on_display);
+    const changes = this.applyOperations(event.on_display);
 
     const actions = Object.keys(event.actions || {}).filter((a) => {
       const actionData = event.actions![a];
@@ -158,6 +171,7 @@ export default class Storylines {
       this.formatText(this.resolveText(event.description)),
       actions,
       this.respondToEvent.bind(this),
+      changes,
     );
   }
 
@@ -209,11 +223,12 @@ export default class Storylines {
     }
 
     const {operations, text} = event.actions[action];
-    this.applyOperations(operations);
+    const changes = this.applyOperations(operations);
 
     this.log(`Event ${event.event}: selected ${action}`, this.state);
-    if (text && this.callbacks.displayActionText) {
-      this.callbacks.displayActionText(this.formatText(this.resolveText(text)), () => this.nextEvent());
+    if (this.callbacks.displayActionText) {
+      const html = text ? this.formatText(this.resolveText(text)) : '';
+      this.callbacks.displayActionText(html, () => this.nextEvent(), changes);
     } else {
       this.nextEvent();
     }
@@ -294,13 +309,17 @@ export default class Storylines {
   }
 
   /**
-   * Apply an array of operations to update the Reader's state
+   * Apply an array of operations to update the Reader's state, and return the resources they changed
    */
-  applyOperations(operations: Operation[]): void {
+  applyOperations(operations: Operation[]): ResourceChange[] {
+    const before = structuredClone(this.state.resources);
     for (const o of operations) {
       this.applyOperation(o);
     }
     this.updateResourcesUI();
+    return Object.keys(this.resources)
+      .filter((r) => JSON.stringify(before[r]) !== JSON.stringify(this.state.resources[r]))
+      .map((resource) => ({resource, before: before[resource], after: this.state.resources[resource]}));
   }
 
   /**

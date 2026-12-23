@@ -30,6 +30,7 @@ describe('Storylines', () => {
       story_description: 'description',
       default_state: {
         global: {},
+        resources: {},
       },
     };
 
@@ -398,6 +399,17 @@ describe('Storylines', () => {
         stubStoryline.applyOperations(operations);
 
         expect(stubStoryline.callbacks.displayResources.mock.calls.length).toBe(1);
+      });
+
+      it('should return the resources changed, with their previous and new values', () => {
+        stubStoryline.state.resources = {r: 10, other: 1};
+        const changes = stubStoryline.applyOperations([
+          {lhs: buildState(['resources', 'r']), operator: '+=', rhs: 5},
+          {lhs: buildState(['resources', 'other']), operator: '=', rhs: 1},
+          {lhs: buildState(['global', 'foo']), operator: '=', rhs: 2},
+        ]);
+
+        expect(changes).toEqual([{resource: 'r', before: 10, after: 15}]);
       });
     });
 
@@ -1017,23 +1029,46 @@ describe('Storylines', () => {
       expect(stubStoryline.moveToEvent.mock.calls[0][0]).toBe(stubStoryline.events[1]);
     });
 
-    it('should store current event in viewed_events if repeatable is false', () => {
-      stubStoryline.currentEvent = simpleMatchingEvent(1);
-      var expectedSlug = stubStoryline.getEventSlug(stubStoryline.currentEvent);
-      stubStoryline.events = [simpleMatchingEvent(2)];
+    it('should store the displayed event in viewed_events if repeatable is false', () => {
+      stubStoryline.events = [simpleMatchingEvent(1)];
+      var expectedSlug = stubStoryline.getEventSlug(stubStoryline.events[0]);
 
       stubStoryline.nextEvent();
       expect(stubStoryline.state.viewed_events[expectedSlug]).toBeTruthy();
     });
 
     it('should not store event if repeatable is true', () => {
-      stubStoryline.currentEvent = simpleMatchingEvent(1);
-      stubStoryline.currentEvent.repeatable = true;
-      var expectedSlug = stubStoryline.getEventSlug(stubStoryline.currentEvent);
-      stubStoryline.events = [simpleMatchingEvent(2)];
+      stubStoryline.events = [simpleMatchingEvent(1)];
+      stubStoryline.events[0].repeatable = true;
+      var expectedSlug = stubStoryline.getEventSlug(stubStoryline.events[0]);
 
       stubStoryline.nextEvent();
       expect(stubStoryline.state.viewed_events[expectedSlug]).toBeFalsy();
+    });
+
+    it('should pass the resources changed by on_display to displayEvent', () => {
+      stubStoryline.state.resources = {r: 1};
+      const event = simpleMatchingEvent(1);
+      event.on_display = [{lhs: buildState(['resources', 'r']), operator: '=', rhs: 2}];
+      stubStoryline.events = [event];
+      stubStoryline.callbacks.displayEvent = vi.fn();
+
+      stubStoryline.nextEvent();
+      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][3]).toEqual([{resource: 'r', before: 1, after: 2}]);
+    });
+
+    it('should pass the resources changed by an action to displayActionText, even without text', () => {
+      stubStoryline.state.resources = {r: 1};
+      const event = simpleMatchingEvent(1);
+      event.actions = {go: {operations: [{lhs: buildState(['resources', 'r']), operator: '-=', rhs: 1}]}};
+      stubStoryline.events = [event];
+      stubStoryline.callbacks.displayActionText = vi.fn();
+
+      stubStoryline.nextEvent();
+      stubStoryline.respondToEvent('go');
+      const [text, , changes] = stubStoryline.callbacks.displayActionText.mock.calls[0];
+      expect(text).toBe('');
+      expect(changes).toEqual([{resource: 'r', before: 1, after: 0}]);
     });
   });
 
