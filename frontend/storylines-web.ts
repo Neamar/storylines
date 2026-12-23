@@ -1,7 +1,7 @@
 import type {Resource, StoryBundle} from '../types.ts';
+import {decodeState, encodeState} from './state-url.ts';
 import type {Callbacks, ResourceChange} from './storylines.ts';
 import Storylines from './storylines.ts';
-import {decodeState, encodeState} from './state-url.ts';
 
 declare global {
   interface Window {
@@ -43,6 +43,7 @@ function createChanges(changes: ResourceChange[]): HTMLUListElement {
 
 const displayEvent: Callbacks['displayEvent'] = (description, actions, respondToEvent, changes) => {
   const event = createDiv('event-text', description);
+  const changesList = changes.length ? [createChanges(changes)] : [];
   const buttons = createDiv('actions');
   buttons.append(
     ...actions.map((action) => {
@@ -50,15 +51,17 @@ const displayEvent: Callbacks['displayEvent'] = (description, actions, respondTo
       const button = createButton(action, () => {
         button.disabled = true;
         buttons.replaceChildren(button);
+        // Dim what was read, to draw the eye to what follows
+        for (const read of [event, ...changesList]) {
+          read.classList.add('read');
+        }
         respondToEvent(action);
       });
       return button;
     }),
   );
 
-  document
-    .getElementById('event')!
-    .replaceChildren(...(changes.length ? [createChanges(changes)] : []), event, buttons);
+  document.getElementById('event')!.replaceChildren(event, ...changesList, buttons);
   window.scrollTo(0, 0);
 };
 

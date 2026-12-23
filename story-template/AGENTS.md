@@ -43,7 +43,7 @@ actions:
 
 The scouts come back at dusk. One of them is missing.
 
-> « Captain, there are others in this forest. »
+« Captain, there are others in this forest. »
 ```
 
 - **Trigger**: every event has one. Among the events whose condition is true, the highest `weight` wins (default 1); ties go to the first event in alphabetical storyline/event order.
@@ -67,7 +67,7 @@ The scouts come back at dusk. One of them is missing.
 - Use `sl.` for what only matters to the storyline, and `g.` for facts other storylines react to (`g.has_church`). Document the `g.` flags a storyline sets or reads in its `README.md`.
 - Name flags after what happened, as booleans: `sl.scouts_sent`, `g.has_fortifications`.
 - Actions: **speech is plain text**, written as the character's words (`"We have no time for this."`); **physical actions go between brackets** (`"[Listen to their story]"`).
-- Dialogue goes in a blockquote: `> « … »`.
+- Dialogue is a plain paragraph between « », not a blockquote: keep `>` for quoted documents (letters, inscriptions).
 - Keep conditions on one line.
 
 ## This story
