@@ -22,7 +22,7 @@ The following logic then applies:
 A *Story* typically ends with an event without actions, often a catch-all with no condition and `weight: 0`, picked once nothing else matches.
 
 ### Displaying an event
-The *Current Event* description is displayed to the *Reader*, once `on_display` operations are applied. Each value is replaced with the current value at that path in the *State* (a missing value, `null` or `undefined` displays as nothing), and each conditional block with the parts of its first branch whose condition is met, or of its `else`. The resulting Markdown is then rendered to HTML, with the typographic improvements of the story locale.
+The *Current Event* description is displayed to the *Reader*, once `on_display` operations are applied. Each value is replaced with the current value at that path in the *State* (a missing value or `null` displays as nothing), and each conditional block with the parts of its first branch whose condition is met, or of its `else`. The resulting Markdown is then rendered to HTML, with the typographic improvements of the story locale.
 
 For every available action, a button or similar UI component is displayed allowing the *Reader* to make a choice for his character provided all the actions conditions are met.
 

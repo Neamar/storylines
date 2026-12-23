@@ -310,7 +310,7 @@ export default class Storylines {
     const lhs = this.resolveStatePath(operation.lhs, true);
 
     if (lhs.missingOnLastLevel && operation.operator !== '=' && operation.operator !== '||=') {
-      throw new Error(`Can't apply compound operator on undefined (${JSON.stringify(operation)})`);
+      throw new Error(`Can't apply compound operator on a missing value (${JSON.stringify(operation)})`);
     }
 
     // Arithmetic on mixed types is intentionally loose, as in plain JavaScript
@@ -375,7 +375,8 @@ export default class Storylines {
     }
 
     const r = this.resolveStatePath(value, false);
-    return r.parent[r.key];
+    // A missing value is null: writers never see undefined
+    return r.parent[r.key] ?? null;
   }
 
   /**
