@@ -132,14 +132,32 @@ program
   .command('play <story> [choices...]')
   .description('play the story in the terminal, picking the given choices (0 is the first one)')
   .option('--state', 'print the final state')
-  .action((story: string, choices: string[], options: {state?: boolean}) => {
-    const result = play(compileStory(story), {choices: choices.map(Number)});
-    console.log(result.transcript);
-    if (options.state) {
-      console.log(`\nState:\n${JSON.stringify(result.state, null, 2)}`);
-    }
-    process.exitCode = result.error ? 1 : 0;
-  });
+  .option('--only-last', 'only print the last event and the choices available')
+  .option('--from <event>', 'only print from the first display of this storyline/event')
+  .option(
+    '--set <operation>',
+    'change the initial state before playing, e.g. --set r.gold=100 --set g.cook=fox (repeatable)',
+    (value: string, previous: string[]) => [...previous, value],
+    [],
+  )
+  .action(
+    (
+      story: string,
+      choices: string[],
+      options: {state?: boolean; onlyLast?: boolean; from?: string; set: string[]},
+    ) => {
+      const result = play(compileStory(story), {
+        choices: choices.map(Number),
+        set: options.set,
+        from: options.onlyLast ? 'last' : options.from,
+      });
+      console.log(result.transcript);
+      if (options.state) {
+        console.log(`\nState:\n${JSON.stringify(result.state, null, 2)}`);
+      }
+      process.exitCode = result.error ? 1 : 0;
+    },
+  );
 
 program
   .command('local <story>')
