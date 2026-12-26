@@ -22,10 +22,11 @@ Add the engine to your story folder (`npm install --save-dev storylines`), then:
 * `npx storylines chart . summary.json chart.dot` plays every possible choice, lists the endings reached and the events never reached (also written to `summary.json`), and draws the storylines as a [graphviz](https://graphviz.org/) graph (`dot -Tsvg -o chart.svg chart.dot`). States that only differ in values no condition reads (often resources) are explored once. By convention, the chart expects the final event to be `storylines/end/end.md`.
 
 ### Starting a story
-`cp -r node_modules/storylines/story-template/. .` adds two files to your story:
+`cp -r node_modules/storylines/story-template/. .` adds three files to your story:
 
 * `AGENTS.md`, a guide for AI agents writing the story: how the engine works, which tools to run after each change, and the writing conventions. Fill in its last section: premise, characters, resources and storylines.
 * `.github/workflows/publish.yml`, which checks the story and publishes it on GitHub Pages at every push to the main branch. Enable it once in the repository settings: *Pages* > *Build and deployment* > *Source*: *GitHub Actions*. The story is then playable at `https://<user>.github.io/<repository>/`.
+* `.github/workflows/chart.yml`, which checks the story at every push and pull request, and uploads the chart of every path (`chart.svg`, linked from the run's summary page).
 
 ## Developing the engine
 Requires Node 20 or later.

@@ -13,7 +13,7 @@ After every change:
    - `--set` changes the initial state before playing, to try a variant of an event without replaying the whole path: `npx storylines play . --set g.cook=fox --set r.vivres=100 --set s.boarding.step=5 0 1`. Any operation works (`--set 'r.gold += 10'`); a value that isn't a number, `true`, `false` or `null` is read as text. The variable's storyline must exist.
 3. `npx storylines chart . summary.json chart.dot` explores every path, and lists the endings reached and the events never reached.
 
-The author reads the story with `npx storylines local .` (http://localhost:3000/). Every push to the main branch publishes it on GitHub Pages, provided `storylines check .` reports no errors.
+The author reads the story with `npx storylines local .` (http://localhost:3000/). Every push to the main branch publishes it on GitHub Pages, provided `storylines check .` reports no errors. Every push and pull request also uploads the chart (`chart.svg`), linked from the summary page of the "Check and chart" run.
 
 ## Files
 - `storyline.config.yml`: title, locale, description and resources (the values always shown to the reader).
