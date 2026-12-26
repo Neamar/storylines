@@ -67,8 +67,14 @@ const displayEvent: Callbacks['displayEvent'] = (description, actions, respondTo
 
 // Show the text of the picked action and what it changed under its button, unless there is nothing to show
 const displayActionText: Callbacks['displayActionText'] = (actionText, next, changes) => {
+  const event = document.getElementById('event')!;
+  event
+    .querySelector('.actions')!
+    .after(createDiv('action-text', actionText), ...(changes.length ? [createChanges(changes)] : []));
+  // The whole step joins the story so far, kept in the history entry: it survives reloads and follows back and forward
+  const past: string[] = [...(history.state?.past ?? []), event.innerHTML];
   // The state after the choice, before the next event: going back to the previous entry offers the choice again
-  history.pushState(null, '', `#${encodeState(window.storyline.state)}`);
+  history.pushState({past}, '', `#${encodeState(window.storyline.state)}`);
   if (!actionText && !changes.length) {
     next();
     return;
@@ -77,11 +83,15 @@ const displayActionText: Callbacks['displayActionText'] = (actionText, next, cha
   const nextButtons = createDiv('actions');
   const nextButton = createButton(label, next);
   nextButtons.append(nextButton);
-  document
-    .querySelector('#event .actions')!
-    .after(createDiv('action-text', actionText), ...(changes.length ? [createChanges(changes)] : []), nextButtons);
+  event.append(nextButtons);
   nextButton.focus();
 };
+
+function showPastStory(): void {
+  const past: string[] = history.state?.past ?? [];
+  document.getElementById('past-text')!.innerHTML = past.map((step) => `<section>${step}</section>`).join('');
+  (document.getElementById('past-story') as HTMLDialogElement).showModal();
+}
 
 const displayResources: Callbacks['displayResources'] = (resourcesDefinition, resourcesValues) => {
   const holders = Object.keys(resourcesDefinition).map((r) => {
@@ -95,7 +105,7 @@ const displayResources: Callbacks['displayResources'] = (resourcesDefinition, re
     return holder;
   });
 
-  document.getElementById('resources')!.replaceChildren(...holders);
+  document.getElementById('resource-values')!.replaceChildren(...holders);
 };
 
 // Show the event for the state in the URL, or the start of the story
@@ -119,7 +129,17 @@ function startStory(story: StoryBundle): void {
   window.storyline = new Storylines(story, {displayEvent, displayResources, displayActionText});
   showStateFromUrl();
   window.addEventListener('popstate', showStateFromUrl);
-  document.getElementById('restart')!.textContent = story.locale === 'fr_FR' ? 'Recommencer' : 'Start over';
+  document.getElementById('past')!.addEventListener('click', showPastStory);
+  if (story.locale === 'fr_FR') {
+    for (const [id, label] of [
+      ['restart', 'Recommencer'],
+      ['past', "L'histoire jusqu'ici"],
+    ]) {
+      // The svg title is both the tooltip and the accessible name
+      document.querySelector(`#${id} title`)!.textContent = label;
+    }
+    document.getElementById('past-close')!.ariaLabel = 'Fermer';
+  }
 
   for (const e of document.getElementsByClassName('story-title')) {
     e.textContent = window.storyline.title;

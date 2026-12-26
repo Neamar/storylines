@@ -29,11 +29,6 @@ header {
   text-align: center;
 }
 
-#restart {
-  color: var(--muted);
-  font: 0.85rem var(--font-ui);
-}
-
 .read {
   opacity: 0.65;
   transition: opacity 0.3s;
@@ -86,13 +81,64 @@ blockquote {
   bottom: 0;
   left: 0;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem 1.5rem;
+  align-items: center;
+  gap: 1rem;
   padding: 0.5rem 1rem;
   color: var(--background);
   background: var(--text);
   font: 0.9rem var(--font-ui);
+}
+
+#resource-values {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+}
+
+#restart,
+#past,
+#past-close {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font-size: 1.25rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#resources svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+#past-story {
+  max-width: var(--width);
+  max-height: 85vh;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--background);
+}
+
+#past-story form {
+  position: sticky;
+  top: 0;
+  text-align: right;
+}
+
+#past-story section + section {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--muted);
+}
+
+/* Everything in the story so far was read: no dimming */
+#past-story .read {
+  opacity: 1;
 }
 
 .resource-name {
