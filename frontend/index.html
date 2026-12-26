@@ -9,10 +9,17 @@
   <body>
     <header>
       <h1 class="story-title">Storylines</h1>
-      <a id="restart" href="./">Start over</a>
     </header>
     <main id="event"></main>
-    <footer id="resources"></footer>
+    <footer id="resources">
+      <a id="restart" href="./" title="Start over">♻&#xFE0E;</a>
+      <span id="resource-values"></span>
+      <button id="past" type="button" title="Story so far">📜</button>
+    </footer>
+    <dialog id="past-story">
+      <form method="dialog"><button id="past-close" type="submit" aria-label="Close">×</button></form>
+      <div id="past-text"></div>
+    </dialog>
 
     <script type="importmap">{"imports": {"marked": "./marked.esm.js"}}</script>
     <script type="module" src="./storylines-web.js"></script>
