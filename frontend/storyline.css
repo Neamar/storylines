@@ -109,6 +109,12 @@ blockquote {
   cursor: pointer;
 }
 
+#resources svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 #past-story {
   max-width: var(--width);
   max-height: 85vh;

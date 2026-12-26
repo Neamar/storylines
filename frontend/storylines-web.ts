@@ -131,8 +131,13 @@ function startStory(story: StoryBundle): void {
   window.addEventListener('popstate', showStateFromUrl);
   document.getElementById('past')!.addEventListener('click', showPastStory);
   if (story.locale === 'fr_FR') {
-    document.getElementById('restart')!.title = 'Recommencer';
-    document.getElementById('past')!.title = "L'histoire jusqu'ici";
+    for (const [id, label] of [
+      ['restart', 'Recommencer'],
+      ['past', "L'histoire jusqu'ici"],
+    ]) {
+      // The svg title is both the tooltip and the accessible name
+      document.querySelector(`#${id} title`)!.textContent = label;
+    }
     document.getElementById('past-close')!.ariaLabel = 'Fermer';
   }
 
