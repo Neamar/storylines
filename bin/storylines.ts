@@ -67,7 +67,8 @@ function runLocal(storyPath: string, port: number): void {
   app.use(express.static(path.join(packageRoot, 'dist', 'frontend')));
   app.use(express.static(path.join(packageRoot, 'frontend')));
   app.get(`/${path.basename(markedFile)}`, (_req, res) => {
-    res.sendFile(markedFile);
+    // Allow dot segments: npx installs under ~/.npm/_npx/, which send() refuses by default
+    res.sendFile(markedFile, {dotfiles: 'allow'});
   });
   app.listen(port, () => console.log(`Story available on http://localhost:${port}/`));
 }
