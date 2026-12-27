@@ -31,7 +31,7 @@ const FIRST_LEVELS: Record<string, string> = {
   storylines: 'storylines',
   s: 'storylines',
 };
-const KEYWORDS = ['AND', 'OR', 'NOT', 'IN', 'APPEND', 'TO', 'REMOVE', 'FROM'];
+const KEYWORDS = ['AND', 'OR', 'NOT', 'IN', 'APPEND', 'TO', 'REMOVE', 'FROM', 'NOTE', 'CHARACTER'];
 const TRUE_WORDS = ['true', 'True', 'TRUE'];
 const FALSE_WORDS = ['false', 'False', 'FALSE'];
 const NULL_WORDS = ['null', 'Null', 'NULL', 'none', 'None', 'NONE'];
@@ -230,8 +230,16 @@ class Parser {
     return {_type: 'atomic_condition', lhs, operator: operator as ConditionOperator, rhs: this.value()};
   }
 
-  // operation := value operator value
+  // operation := 'NOTE' value | 'CHARACTER' value value | value operator value
   operation(): Operation {
+    if (this.isAt('keyword', 'NOTE')) {
+      this.position++;
+      return {_type: 'note', text: this.value()};
+    }
+    if (this.isAt('keyword', 'CHARACTER')) {
+      this.position++;
+      return {_type: 'character', name: this.value(), description: this.value()};
+    }
     let lhs = this.value();
     let operator: string;
     if (this.isAt('keyword', 'APPEND') && this.isAt('keyword', 'TO', 1)) {

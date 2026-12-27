@@ -59,6 +59,7 @@ The scouts come back at dusk. One of them is missing.
 - Variables: `g.x` (global, shared by all storylines), `sl.x` (the current storyline), `s.other.x` (another storyline), `r.x` (resources, declared in the config).
 - Conditions: `sl.a AND (r.gold > 10 OR NOT g.b)`, `"Olrik" IN g.officers`. Comparisons: `== != > < >= <=`, `IN`, `NOT IN`. A variable on its own means `== true`.
 - Operations: `sl.a = true`, `r.gold -= 10`, `g.count ||= 0` (set only if missing), `"Olrik" APPEND TO g.officers`, `"Olrik" REMOVE FROM g.officers`.
+- Shown to the reader with the resource changes: `NOTE "You hired a bodyguard"` emphasizes a big decision; `CHARACTER "Olrik" "One-eyed mercenary"` adds Olrik to the character index, or updates the description. Keep NOTE for decisions that matter, not for every action. Conditions can't read the index: set `sl.olrik_met` too if an event needs it.
 - A variable never set is `null`: `sl.a` is false, `NOT sl.a` is true and `sl.a == null` is true. Use `g.chapter == null` to test that a text variable was never set (`NOT g.chapter` stays true once it holds text). `+=` on a never-set variable crashes: initialise it with `=` or `||=` first.
 - YAML reads the line first: a condition or operation **starting with a quote** must be quoted as a whole: `condition: '"Olrik" IN g.officers'`, `- '"Olrik" APPEND TO g.officers'`.
 

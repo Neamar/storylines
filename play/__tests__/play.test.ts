@@ -75,6 +75,18 @@ describe('play()', () => {
     );
   });
 
+  it('should print notes and characters', () => {
+    const start = {...story.events[0], on_display: [parseOperation('NOTE "Hello"')]};
+    start.actions = {
+      OK: {operations: ['g.test = false', 'CHARACTER "Olrik" "Bodyguard"'].map((o) => parseOperation(o))},
+    };
+    const result = play({...story, events: [start, story.events[1]]}, {choices: [0]});
+    expect(result.transcript).toMatch(/^## main\/start\n\n {2}NOTE Hello\n\nStart/);
+    expect(result.transcript).toContain(
+      '> [0] OK\n\n  g.test: (unset) → false\n\n  CHARACTER Olrik: Bodyguard\n\n## main/end',
+    );
+  });
+
   it('should only print from the given event', () => {
     expect(play(story, {choices: [0], from: 'last'}).transcript).toBe('## main/end\n\nEnd\n\n(end of the story)');
     expect(play(story, {choices: [0], from: 'main/end'}).transcript).toMatch(/^## main\/end/);
