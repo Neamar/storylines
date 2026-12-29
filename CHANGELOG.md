@@ -6,6 +6,10 @@
 
 - `chart` no longer plays every choice, which took too long on stories with many resources: it plays random stories until 2000 in a row draw nothing new. The time now grows with the length of the story. The summary has `runs` and `unfinished` (stories that never ended) instead of `stories` and `states`, `endings` counts random stories, and an event behind a very rare combination of choices can be listed as not reached. `--verbose` is gone.
 
+### Added
+
+- `chart` writes a web page when its output ends with `.html`, without graphviz installed. Its detailed view shows, for each event, the share of random stories that see it and what each action changes in the resources and global variables. The summary has `visits`, the number of stories showing each event. The story template's workflow now uploads `chart.html` instead of `chart.svg`.
+
 ## 12.0.0 (2026-12-29)
 
 ### Breaking

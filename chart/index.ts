@@ -1,6 +1,6 @@
 // Play random stories, and draw how events follow each other within each storyline.
 import Storyline from '../frontend/storylines.ts';
-import type {StoryBundle} from '../types.ts';
+import type {Operation, StoryBundle, StoryEvent, Value} from '../types.ts';
 
 interface Node {
   isEntryPoint: boolean;
@@ -24,7 +24,11 @@ export interface ChartResult {
   seconds: number;
   endings: Record<string, number>;
   unreached: string[];
+  // Event slug -> number of stories showing it at least once
+  visits: Record<string, number>;
   graph: string;
+  // Same graph, each event listing what its actions change and how many stories see it
+  detailedGraph: string;
 }
 
 // Where we are in a path: the last event shown in each storyline, and the storyline of the previous event
@@ -44,7 +48,43 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-function toDot(relations: Map<string, Map<string, Node>>): string {
+const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const formatValue = (value: Value): string =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value.data.slice(1).join('.')
+    : JSON.stringify(value);
+
+// Changes to resources and globals only: storyline variables are bookkeeping, of no interest outside their storyline
+function formatOperations(operations: Operation[]): string {
+  return operations
+    .flatMap((o) =>
+      'lhs' in o && ['resources', 'global'].includes(o.lhs.data[0])
+        ? [`${o.lhs.data.slice(1).join('.')} ${o.operator} ${formatValue(o.rhs)}`]
+        : [],
+    )
+    .join(', ');
+}
+
+// Graphviz HTML-like label: slug, share of stories, then a line per action with its changes
+function detailedLabel(slug: string, event: StoryEvent, share: number): string {
+  const shorten = (text: string) => (text.length > 50 ? `${text.slice(0, 49)}…` : text);
+  const rows = [`<b>${escapeHtml(slug)}</b>`, `${Math.round(share * 100)}% of stories`];
+  const onDisplay = formatOperations(event.on_display);
+  if (onDisplay) {
+    rows.push(`<i>${escapeHtml(onDisplay)}</i>`);
+  }
+  for (const [name, action] of Object.entries(event.actions || {})) {
+    const changes = formatOperations(action.operations);
+    // A line break aligns the line before it
+    rows.push(
+      `${escapeHtml(shorten(name))}${changes ? `<br align="left"/><i>${escapeHtml(changes)}</i><br align="left"/>` : ''}`,
+    );
+  }
+  return `<<table border="0" cellborder="0" cellspacing="0">${rows.map((r) => `<tr><td align="left">${r}</td></tr>`).join('')}</table>>`;
+}
+
+function toDot(relations: Map<string, Map<string, Node>>, labels?: (slug: string) => string): string {
   let graph = 'digraph G {';
   for (const [storyline, nodes] of relations) {
     graph += `\nsubgraph cluster_${storyline} {\n
@@ -53,6 +93,9 @@ function toDot(relations: Map<string, Map<string, Node>>): string {
     node [style=filled,color=black,shape=box,fillcolor=white];
     label = "${storyline}";\n`;
     for (const [from, node] of nodes) {
+      if (labels) {
+        graph += `    "${from}" [label=${labels(from)}]\n`;
+      }
       if (node.isEntryPoint || node.isExitPoint || node.isFinal) {
         const attributes = ['filled'];
         if (node.isEntryPoint) {
@@ -83,7 +126,7 @@ export function chart(story: StoryBundle, options: ChartOptions = {}): ChartResu
   const startDate = Date.now();
   const random = seededRandom(1);
 
-  const visited = new Set<string>();
+  const visits = new Map<string, number>();
   const endings = new Map<string, number>();
   // storyline -> event -> node
   const relations = new Map<string, Map<string, Node>>();
@@ -146,10 +189,15 @@ export function chart(story: StoryBundle, options: ChartOptions = {}): ChartResu
     storyline = newStoryline();
     storyline.start();
     const context: PathContext = {lastInStoryline: {}, previousStoryline: null};
+    // A repeatable event counts once per story
+    const seen = new Set<string>();
     for (let i = 0; i < maxEvents; i++) {
       const currentEvent = storyline.currentEvent!;
       const slug = storyline.getEventSlug(currentEvent);
-      visited.add(slug);
+      if (!seen.has(slug)) {
+        seen.add(slug);
+        visits.set(slug, (visits.get(slug) || 0) + 1);
+      }
       recordEvent(slug, currentEvent.storyline, context);
       if (currentActions.length === 0) {
         recordEnding(slug, currentEvent.storyline, context);
@@ -179,12 +227,15 @@ export function chart(story: StoryBundle, options: ChartOptions = {}): ChartResu
     }
   }
 
+  const events = new Map(storyline.events.map((e) => [storyline.getEventSlug(e), e]));
   return {
     runs,
     unfinished,
     seconds: Math.round((Date.now() - startDate) / 1000),
     endings: Object.fromEntries([...endings].sort((a, b) => b[1] - a[1])),
-    unreached: storyline.events.map((e) => storyline.getEventSlug(e)).filter((e) => !visited.has(e)),
+    unreached: [...events.keys()].filter((e) => !visits.has(e)),
+    visits: Object.fromEntries(visits),
     graph: lastGraph,
+    detailedGraph: toDot(relations, (slug) => detailedLabel(slug, events.get(slug)!, visits.get(slug)! / runs)),
   };
 }

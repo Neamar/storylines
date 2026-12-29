@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {Command} from 'commander';
 import express from 'express';
 import {compileStory, compileStoryToFile} from '../backend/compile.ts';
+import {toHtml} from '../chart/html.ts';
 import {chart} from '../chart/index.ts';
 import {checkStory, listEndings} from '../check/index.ts';
 import {play} from '../play/index.ts';
@@ -82,16 +83,19 @@ program
   .action((story: string, output?: string) => compileStoryToFile(story, output));
 
 program
-  .command('chart <story> [summary] [dot]')
+  .command('chart <story> [summary] [output]')
   .description(
-    'play random stories until nothing new shows up; print the endings reached and the events never reached, write them to summary (JSON) and the graph to dot (graphviz)',
+    'play random stories until nothing new shows up; print the endings reached and the events never reached, write them to summary (JSON) and the graph to output: a web page when it ends with .html, a graphviz file otherwise',
   )
-  .action((story: string, summary: string | undefined, dot: string | undefined) => {
+  .action(async (story: string, summary: string | undefined, output: string | undefined) => {
     // A story folder, or an already compiled story
     const bundle = fs.statSync(story).isDirectory() ? compileStory(story) : JSON.parse(fs.readFileSync(story, 'utf8'));
-    const {graph, ...result} = chart(bundle);
-    if (dot) {
-      fs.writeFileSync(dot, graph);
+    const {graph, detailedGraph, ...result} = chart(bundle);
+    if (output) {
+      fs.writeFileSync(
+        output,
+        output.endsWith('.html') ? await toHtml(bundle.story_title, {graph, detailedGraph, ...result}) : graph,
+      );
     } else {
       console.log(graph);
     }
