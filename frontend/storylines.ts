@@ -22,11 +22,17 @@ export interface ResourceChange {
   after: unknown;
 }
 
+// An action whose condition is met: it can be picked only when enabled
+export interface DisplayedAction {
+  name: string;
+  enabled: boolean;
+}
+
 export interface Callbacks {
   // changes: what the event's on_display did to the resources
   displayEvent: (
     description: string,
-    actions: string[],
+    actions: DisplayedAction[],
     respondToEvent: RespondToEvent,
     changes: ResourceChange[],
   ) => void;
@@ -158,14 +164,10 @@ export default class Storylines {
 
     const changes = this.applyOperations(event.on_display);
 
-    const actions = Object.keys(event.actions || {}).filter((a) => {
-      const actionData = event.actions![a];
-      if (!actionData.condition) {
-        return true;
-      }
-
-      return this.testCondition(actionData.condition);
-    });
+    const actions = this.listActions(event);
+    if (actions.length > 0 && !actions.some((a) => a.enabled)) {
+      throw new Error(`Every action of event ${this.getEventSlug(event)} is disabled: the story is stuck.`);
+    }
 
     this.callbacks.displayEvent(
       this.formatText(this.resolveText(event.description)),
@@ -173,6 +175,15 @@ export default class Storylines {
       this.respondToEvent.bind(this),
       changes,
     );
+  }
+
+  /**
+   * Actions of the event whose condition is met, and whether each can be picked
+   */
+  listActions(event: StoryEvent): DisplayedAction[] {
+    return Object.entries(event.actions || {})
+      .filter(([, a]) => !a.condition || this.testCondition(a.condition))
+      .map(([name, a]) => ({name, enabled: !a.enabled || this.testCondition(a.enabled)}));
   }
 
   /**
@@ -218,11 +229,11 @@ export default class Storylines {
    */
   respondToEvent(action: string): void {
     const event = this.currentEvent;
-    if (!event?.actions || !(action in event.actions)) {
+    if (!event || !this.listActions(event).some((a) => a.name === action && a.enabled)) {
       throw new Error(`Action ${action} is not available in event ${event?.event}`);
     }
 
-    const {operations, text} = event.actions[action];
+    const {operations, text} = event.actions![action];
     const changes = this.applyOperations(operations);
 
     this.log(`Event ${event.event}: selected ${action}`, this.state);

@@ -45,7 +45,10 @@ export interface Trigger {
 }
 
 export interface Action {
+  // Shown only when met
   condition?: Condition;
+  // Shown greyed out unless met
+  enabled?: Condition;
   operations: Operation[];
   // Shown once the action is picked, before the next event
   text?: TextPart[];

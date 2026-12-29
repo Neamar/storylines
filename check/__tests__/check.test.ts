@@ -82,6 +82,12 @@ describe('checkStory()', () => {
     expect(messages(story(base, a))).toEqual(['error main/a: sl.nmae is read but never set anywhere (typo?)']);
   });
 
+  it('should report action enabled conditions reading variables never set', () => {
+    const a = event('a', {});
+    a.actions = {OK: {operations: [], enabled: parseCondition('sl.redy', ctx)}};
+    expect(messages(story(base, a))).toEqual(['error main/a: sl.redy is read but never set anywhere (typo?)']);
+  });
+
   it('should consider a write to a parent or child path as setting the variable', () => {
     expect(
       messages(

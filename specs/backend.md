@@ -133,6 +133,7 @@ on_display:
 actions:
     "Action name 1":
         condition: [[CONDITION]]
+        enabled: [[CONDITION]]
         operations:
             - [[OPERATION]]
     "Action name 2":
@@ -155,6 +156,7 @@ Here are the possible keys:
 * `on_display`, a list of operations that will be applied when this event is displayed to the *Reader*. See "Conditions & operations" below for details.
 * `actions`, an object of available actions for the *Reader*. The only time when this object can be empty is for end events, to finish the story. Each action key is the name that will be displayed. Within this key:
     - `condition`, an optional condition that has to be met for this action to be visible to the *Reader*. See "Conditions & operations" below for details.
+    - `enabled`, an optional condition that has to be met for this visible action to be picked. Otherwise, the *Reader* sees it greyed out: a choice they can't make (yet). An event whose visible actions are all disabled stops the story with an error.
     - `operations`, an optional list of operations that will be applied if this action is chosen. See "Conditions & operations" below for details.
     - `text`, an optional markdown text displayed once this action is chosen, before the next event. It gets the same treatment as the description (text improvements, `{{ }}` and `{% if %}`, see "Dynamic text" below), resolved against the *State* after the action operations.
     - An action can also be left empty (`"Continue":` with nothing after it): choosing it changes nothing, and the next event is picked.
