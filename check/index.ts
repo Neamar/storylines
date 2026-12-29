@@ -1,6 +1,15 @@
 // Static checks on a compiled story: mistakes the compiler can't see because each event is valid on its own.
 
-import type {Condition, Operation, StateAccess, StoryBundle, StoryEvent, TextPart, Value} from '../types.ts';
+import type {
+  Assignment,
+  Condition,
+  Operation,
+  StateAccess,
+  StoryBundle,
+  StoryEvent,
+  TextPart,
+  Value,
+} from '../types.ts';
 
 export interface Issue {
   level: 'error' | 'warning';
@@ -74,6 +83,20 @@ export function eventOperations(event: StoryEvent): Operation[] {
   return [...event.on_display, ...Object.values(event.actions || {}).flatMap((a) => a.operations)];
 }
 
+// The operations that write to the state: NOTE and CHARACTER only read it
+export function eventAssignments(event: StoryEvent): Assignment[] {
+  return eventOperations(event).filter((o): o is Assignment => 'lhs' in o);
+}
+
+// The state an operation reads to compute its value
+function operationReads(operation: Operation): StateAccess[] {
+  if ('lhs' in operation) {
+    return stateAccesses(operation.rhs);
+  }
+  const values = operation._type === 'note' ? [operation.text] : [operation.name, operation.description];
+  return values.flatMap(stateAccesses);
+}
+
 // A read of `a.b` is satisfied by a write to `a`, `a.b` or `a.b.c`
 function related(a: string, b: string): boolean {
   return a === b || a.startsWith(`${b}.`) || b.startsWith(`${a}.`);
@@ -87,7 +110,7 @@ export function readPaths(story: StoryBundle): StateAccess[] {
   for (const event of story.events) {
     const accesses = [
       ...eventConditions(event).flatMap(conditionReads),
-      ...eventOperations(event).flatMap((o) => stateAccesses(o.rhs)),
+      ...eventAssignments(event).flatMap((o) => stateAccesses(o.rhs)),
     ];
     for (const access of accesses) {
       paths.set(pathOf(access), access);
@@ -111,8 +134,10 @@ export function checkStory(story: StoryBundle): Issue[] {
     const texts = [event.description, ...Object.values(event.actions || {}).map((a) => a.text ?? [])];
     reads.push(...textReads(texts.flat()).map((a) => ({path: pathOf(a), event: slug})));
     for (const operation of eventOperations(event)) {
+      reads.push(...operationReads(operation).map((a) => ({path: pathOf(a), event: slug})));
+    }
+    for (const operation of eventAssignments(event)) {
       const path = pathOf(operation.lhs);
-      reads.push(...stateAccesses(operation.rhs).map((a) => ({path: pathOf(a), event: slug})));
       writes.push({path, event: slug});
       (['=', '||='].includes(operation.operator) ? initialisations : compounds).push({path, event: slug});
     }
@@ -172,7 +197,7 @@ export function checkStory(story: StoryBundle): Issue[] {
       continue;
     }
     const conditionPaths = event.trigger.condition ? conditionReads(event.trigger.condition).map(pathOf) : [];
-    const changesCondition = eventOperations(event).some((o) => conditionPaths.some((p) => related(p, pathOf(o.lhs))));
+    const changesCondition = eventAssignments(event).some((o) => conditionPaths.some((p) => related(p, pathOf(o.lhs))));
     if (!changesCondition) {
       issues.push({
         level: 'warning',

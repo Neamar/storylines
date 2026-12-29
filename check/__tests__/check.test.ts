@@ -130,6 +130,12 @@ describe('checkStory()', () => {
     ]);
   });
 
+  it('should count NOTE and CHARACTER values as reads', () => {
+    expect(
+      messages(story(base, event('a', {on_display: ['sl.bio = "x"', 'NOTE sl.bio', 'CHARACTER "Olrik" sl.typo']}))),
+    ).toEqual(['error main/a: sl.typo is read but never set anywhere (typo?)']);
+  });
+
   it('should warn about repeatable events without trigger condition', () => {
     const loop = event('loop', {repeatable: true});
     delete loop.trigger.condition;

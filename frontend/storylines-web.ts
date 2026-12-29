@@ -1,6 +1,6 @@
 import type {Resource, StoryBundle} from '../types.ts';
 import {decodeState, encodeState} from './state-url.ts';
-import type {Callbacks, ResourceChange} from './storylines.ts';
+import type {Callbacks, Change} from './storylines.ts';
 import Storylines from './storylines.ts';
 
 declare global {
@@ -28,14 +28,34 @@ function formatResource(definition: Resource, value: unknown): string {
   return definition.format.replace('%s', String(value));
 }
 
-// "Gold: 10 → 12 coins", the unit only on the new value
-function createChanges(changes: ResourceChange[]): HTMLUListElement {
+function isFrench(): boolean {
+  return window.storyline.story.locale === 'fr_FR';
+}
+
+function describeChange(change: Change): string {
+  switch (change.type) {
+    case 'resource': {
+      // "Gold: 10 → 12 coins", the unit only on the new value
+      const definition = window.storyline.resources[change.resource];
+      return `${definition.display_name}: ${change.before} → ${formatResource(definition, change.after)}`;
+    }
+    case 'note':
+      return change.text;
+    case 'character':
+      if (change.before === undefined) {
+        return `${isFrench() ? 'Nouveau personnage :' : 'New character:'} ${change.name}`;
+      }
+      return `${isFrench() ? 'Personnage mis à jour :' : 'Character updated:'} ${change.name}`;
+  }
+}
+
+function createChanges(changes: Change[]): HTMLUListElement {
   const list = document.createElement('ul');
   list.className = 'resource-changes';
-  for (const {resource, before, after} of changes) {
-    const definition = window.storyline.resources[resource];
+  for (const change of changes) {
     const item = document.createElement('li');
-    item.textContent = `${definition.display_name}: ${before} → ${formatResource(definition, after)}`;
+    item.className = change.type;
+    item.textContent = describeChange(change);
     list.append(item);
   }
   return list;
@@ -80,7 +100,7 @@ const displayActionText: Callbacks['displayActionText'] = (actionText, next, cha
     next();
     return;
   }
-  const label = window.storyline.story.locale === 'fr_FR' ? 'Continuer' : 'Next';
+  const label = isFrench() ? 'Continuer' : 'Next';
   const nextButtons = createDiv('actions');
   const nextButton = createButton(label, next);
   nextButtons.append(nextButton);
@@ -92,6 +112,25 @@ function showPastStory(): void {
   const past: string[] = history.state?.past ?? [];
   document.getElementById('past-text')!.innerHTML = past.map((step) => `<section>${step}</section>`).join('');
   (document.getElementById('past-story') as HTMLDialogElement).showModal();
+}
+
+function showCharacters(): void {
+  const characters = Object.entries(window.storyline.state.characters ?? {});
+  const list = document.getElementById('character-list')!;
+  if (!characters.length) {
+    list.textContent = isFrench() ? 'Aucun personnage rencontré.' : 'No characters met yet.';
+  } else {
+    list.replaceChildren(
+      ...characters.flatMap(([name, description]) => {
+        const term = document.createElement('dt');
+        term.textContent = name;
+        const definition = document.createElement('dd');
+        definition.textContent = description;
+        return [term, definition];
+      }),
+    );
+  }
+  (document.getElementById('character-index') as HTMLDialogElement).showModal();
 }
 
 const displayResources: Callbacks['displayResources'] = (resourcesDefinition, resourcesValues) => {
@@ -131,15 +170,25 @@ function startStory(story: StoryBundle): void {
   showStateFromUrl();
   window.addEventListener('popstate', showStateFromUrl);
   document.getElementById('past')!.addEventListener('click', showPastStory);
+  const charactersButton = document.getElementById('characters')!;
+  charactersButton.addEventListener('click', showCharacters);
+  // Only stories with characters get the button
+  charactersButton.hidden = !story.events.some((e) =>
+    [...e.on_display, ...Object.values(e.actions || {}).flatMap((a) => a.operations)].some(
+      (o) => '_type' in o && o._type === 'character',
+    ),
+  );
   if (story.locale === 'fr_FR') {
     for (const [id, label] of [
       ['restart', 'Recommencer'],
       ['past', "L'histoire jusqu'ici"],
+      ['characters', 'Personnages'],
     ]) {
       // The svg title is both the tooltip and the accessible name
       document.querySelector(`#${id} title`)!.textContent = label;
     }
     document.getElementById('past-close')!.ariaLabel = 'Fermer';
+    document.getElementById('characters-close')!.ariaLabel = 'Fermer';
   }
 
   for (const e of document.getElementsByClassName('story-title')) {

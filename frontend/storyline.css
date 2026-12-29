@@ -105,7 +105,9 @@ blockquote {
 
 #restart,
 #past,
-#past-close {
+#past-close,
+#characters,
+#characters-close {
   padding: 0;
   border: 0;
   color: inherit;
@@ -121,7 +123,12 @@ blockquote {
   height: 1.25rem;
 }
 
-#past-story {
+#characters[hidden] {
+  display: none;
+}
+
+#past-story,
+#character-index {
   max-width: var(--width);
   max-height: 85vh;
   border: 0;
@@ -130,7 +137,8 @@ blockquote {
   background: var(--background);
 }
 
-#past-story form {
+#past-story form,
+#character-index form {
   position: sticky;
   top: 0;
   text-align: right;
@@ -145,6 +153,18 @@ blockquote {
 /* Everything in the story so far was read: no dimming */
 #past-story .read {
   opacity: 1;
+}
+
+.resource-changes .note {
+  font-weight: bold;
+}
+
+#character-list dt {
+  font-weight: bold;
+}
+
+#character-list dd {
+  margin: 0 0 1rem;
 }
 
 .resource-name {

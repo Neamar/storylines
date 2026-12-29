@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- New operations `NOTE "text"`, shown with the changes to emphasize an important decision, and `CHARACTER "name" "description"`, which adds a character to the reader's character index or updates it.
+- The player shows notes and characters with the resource changes, and a new button opens the character index, for stories that use `CHARACTER`.
+- `storylines play` prints notes and characters.
+- Engine: the changes given to `displayEvent` and `displayActionText` now have a `type`: `resource`, `note` or `character`. `ResourceChange` is renamed `Change`. Characters are kept in the state, under `characters`.
+
 ## 11.0.0 (2026-12-23)
 
 ### Breaking

@@ -1,6 +1,6 @@
 // Play a story in the terminal, following a list of choices. The same choices always give the same story.
 import {parseOperation} from '../backend/expressions.ts';
-import Storylines, {type DisplayedAction} from '../frontend/storylines.ts';
+import Storylines, {type Change, type DisplayedAction} from '../frontend/storylines.ts';
 import type {State, StoryBundle} from '../types.ts';
 
 export interface PlayOptions {
@@ -48,6 +48,16 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
+// NOTE and CHARACTER lines, under the state changes; resources are already in the state changes
+function textChanges(changes: Change[]): string[] {
+  return changes.flatMap((c) => {
+    if (c.type === 'note') {
+      return [`  NOTE ${c.text}`];
+    }
+    return c.type === 'character' ? [`  CHARACTER ${c.name}: ${c.after}`] : [];
+  });
+}
+
 const SHORT: Record<string, string> = {global: 'g', resources: 'r', storylines: 's'};
 
 // Every leaf of the state as 'r.gold' => 10, leaving out viewed_events
@@ -90,9 +100,10 @@ export function play(story: StoryBundle, options: PlayOptions): PlayResult {
   let ready = false;
   let snapshot = new Map<string, string>();
   const storyline: Storylines = new Storylines(story, {
-    displayEvent: (d, a) => {
+    displayEvent: (d, a, _respond, changes) => {
       description = d;
       actions = a;
+      displayChanges.push(...textChanges(changes));
     },
     // Called after every batch of operations: the action's, then the next event's on_display
     displayResources: () => {
@@ -112,7 +123,9 @@ export function play(story: StoryBundle, options: PlayOptions): PlayResult {
         displayChanges = changes;
       }
     },
-    displayActionText: (text, next) => {
+    displayActionText: (text, next, changes) => {
+      const notes = textChanges(changes);
+      lines.push(...notes, ...(notes.length ? [''] : []));
       if (text) {
         lines.push(htmlToText(text), '');
       }

@@ -264,6 +264,13 @@ An *Operation* changes the *State*. It is formed of three components in this ord
 * `value APPEND TO list`, append `value` to the `list` state access. `list` must be a list, otherwise a runtime error is thrown.
 * `value REMOVE FROM list`, remove `value` from the `list` state access, once, if present. `list` must be a list, otherwise a runtime error is thrown.
 
+Two more operations don't take a target, to show something to the *Reader* along with the resource changes:
+
+* `NOTE "text"`, shows `text` with the changes, to emphasize an important decision: `NOTE "You hired a bodyguard"`.
+* `CHARACTER "name" "description"`, adds `name` to the *Reader*'s character index, or updates its description if already there: `CHARACTER "Olrik" "One-eyed mercenary, now your bodyguard"`. The index keeps characters in the order they were first added. It is shown to the *Reader*, but conditions can't read it: set a flag such as `sl.olrik_met` if an event needs to know.
+
+Both take values, so a state access works too: `CHARACTER "Olrik" sl.olrik_bio`. The texts are shown as plain text: no Markdown, no `{{ }}`. Since these operations start with a keyword, YAML reads the quotes fine, but a text containing `: ` or ` #` still needs the whole line quoted (see "YAML gotcha").
+
 ## Story bundle
 A *Story bundle* is generated automatically from the story config and storylines.
 
@@ -274,7 +281,7 @@ All the keys from the *Story Config* are first-level keys in the *Story bundle* 
 In addition, a key named `events` holds an array of all the storylines. Similarly to the config, every event YML file is converted to JSON (with shorthand modifiers replaced), with an additional `storyline` key containing the current storyline slug, and `event` key containing the current event slug. The event FrontMatter content is stored under `description`, as a list of parts: a string is Markdown, a state access (with its full path) is a value to display, and `{"_type": "if", "branches": [{"condition": ..., "parts": [...]}], "else": [...]}` is a conditional block, `else` being optional. The Markdown is rendered by the player, once the parts are resolved.
 Conditions and operations are parsed into the structures described in [`types.ts`](../types.ts):
 
-* an operation is `{lhs, operator, rhs}`, where `lhs` is always the state element being changed (for `APPEND TO` and `REMOVE FROM`, the list);
+* an operation is `{lhs, operator, rhs}`, where `lhs` is always the state element being changed (for `APPEND TO` and `REMOVE FROM`, the list), or `{_type: 'note', text}`, or `{_type: 'character', name, description}`;
 * a condition is either `{_type: 'atomic_condition', lhs, operator, rhs}`, `{_type: 'propositional_condition', boolean_operator: 'AND'|'OR', conditions: [...]}` or `{_type: 'negated_condition', condition}`;
 * items accessing the state are stored as an object: `{_type: 'state', data:['global', 'something']}`.
 

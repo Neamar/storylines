@@ -409,7 +409,26 @@ describe('Storylines', () => {
           {lhs: buildState(['global', 'foo']), operator: '=', rhs: 2},
         ]);
 
-        expect(changes).toEqual([{resource: 'r', before: 10, after: 15}]);
+        expect(changes).toEqual([{type: 'resource', resource: 'r', before: 10, after: 15}]);
+      });
+
+      it('should return notes and characters after the resources, in their order', () => {
+        stubStoryline.state.resources = {r: 10};
+        stubStoryline.state.global = {bio: 'A mercenary'};
+        const changes = stubStoryline.applyOperations([
+          {_type: 'note', text: 'You hired a bodyguard'},
+          {_type: 'character', name: 'Olrik', description: buildState(['global', 'bio'])},
+          {_type: 'character', name: 'Olrik', description: 'Your bodyguard'},
+          {lhs: buildState(['resources', 'r']), operator: '-=', rhs: 5},
+        ]);
+
+        expect(changes).toEqual([
+          {type: 'resource', resource: 'r', before: 10, after: 5},
+          {type: 'note', text: 'You hired a bodyguard'},
+          {type: 'character', name: 'Olrik', before: undefined, after: 'A mercenary'},
+          {type: 'character', name: 'Olrik', before: 'A mercenary', after: 'Your bodyguard'},
+        ]);
+        expect(stubStoryline.state.characters).toEqual({Olrik: 'Your bodyguard'});
       });
     });
 
@@ -1054,7 +1073,9 @@ describe('Storylines', () => {
       stubStoryline.callbacks.displayEvent = vi.fn();
 
       stubStoryline.nextEvent();
-      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][3]).toEqual([{resource: 'r', before: 1, after: 2}]);
+      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][3]).toEqual([
+        {type: 'resource', resource: 'r', before: 1, after: 2},
+      ]);
     });
 
     it('should hide actions whose condition fails, and disable those whose enabled condition fails', () => {
@@ -1098,7 +1119,7 @@ describe('Storylines', () => {
       stubStoryline.respondToEvent('go');
       const [text, , changes] = stubStoryline.callbacks.displayActionText.mock.calls[0];
       expect(text).toBe('');
-      expect(changes).toEqual([{resource: 'r', before: 1, after: 0}]);
+      expect(changes).toEqual([{type: 'resource', resource: 'r', before: 1, after: 0}]);
     });
   });
 

@@ -33,11 +33,26 @@ export interface NegatedCondition {
 
 export type Condition = AtomicCondition | PropositionalCondition | NegatedCondition;
 
-export interface Operation {
+export interface Assignment {
   lhs: StateAccess;
   operator: OperationOperator;
   rhs: Value;
 }
+
+// NOTE "text": a line shown with the changes, to emphasize a decision
+export interface NoteOperation {
+  _type: 'note';
+  text: Value;
+}
+
+// CHARACTER "name" "description": add or update a character in the reader's character index
+export interface CharacterOperation {
+  _type: 'character';
+  name: Value;
+  description: Value;
+}
+
+export type Operation = Assignment | NoteOperation | CharacterOperation;
 
 export interface Trigger {
   condition?: Condition;
@@ -85,6 +100,8 @@ export interface State {
   resources: Record<string, unknown>;
   storylines: Record<string, Record<string, unknown>>;
   viewed_events?: Record<string, boolean>;
+  // Character name to description, in order of first meeting
+  characters?: Record<string, string>;
 }
 
 export interface StoryConfig {

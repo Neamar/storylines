@@ -212,6 +212,17 @@ describe('parseOperation()', () => {
     });
   });
 
+  it('should parse NOTE and CHARACTER', () => {
+    expect(parseOperation('NOTE "You hired a bodyguard"')).toEqual({_type: 'note', text: 'You hired a bodyguard'});
+    expect(parseOperation('CHARACTER "Olrik" g.bio')).toEqual({
+      _type: 'character',
+      name: 'Olrik',
+      description: state('global', 'bio'),
+    });
+    expect(() => parseOperation('CHARACTER "Olrik"')).toThrow(/Expected a value/);
+    expect(() => parseOperation('NOTE "a" "b"')).toThrow(/Unexpected/);
+  });
+
   it('should require a state access as target', () => {
     expect(() => parseOperation('true += 1')).toThrow(/target of an operation must be a state access/);
     expect(() => parseOperation('g.a APPEND TO "list"')).toThrow(/target of an operation must be a state access/);

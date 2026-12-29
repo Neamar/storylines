@@ -1,5 +1,6 @@
 import {marked} from 'marked';
 import type {
+  Assignment,
   AtomicCondition,
   Condition,
   Operation,
@@ -15,12 +16,11 @@ import type {
 
 export type RespondToEvent = (action: string) => void;
 
-// A resource whose value was changed by an action or an on_display
-export interface ResourceChange {
-  resource: string;
-  before: unknown;
-  after: unknown;
-}
+// What an action or an on_display did: a resource whose value changed, a NOTE, or a CHARACTER met or updated
+export type Change =
+  | {type: 'resource'; resource: string; before: unknown; after: unknown}
+  | {type: 'note'; text: string}
+  | {type: 'character'; name: string; before: string | undefined; after: string};
 
 // An action whose condition is met: it can be picked only when enabled
 export interface DisplayedAction {
@@ -29,17 +29,17 @@ export interface DisplayedAction {
 }
 
 export interface Callbacks {
-  // changes: what the event's on_display did to the resources
+  // changes: what the event's on_display did
   displayEvent: (
     description: string,
     actions: DisplayedAction[],
     respondToEvent: RespondToEvent,
-    changes: ResourceChange[],
+    changes: Change[],
   ) => void;
   displayResources: (resources: Record<string, Resource>, values: Record<string, unknown>) => void;
-  // Called once an action is picked, with its text ('' if none) and what it did to the resources: call next() to move on.
+  // Called once an action is picked, with its text ('' if none) and what it did: call next() to move on.
   // Without it, the engine moves on at once.
-  displayActionText?: (text: string, next: () => void, changes: ResourceChange[]) => void;
+  displayActionText?: (text: string, next: () => void, changes: Change[]) => void;
 }
 
 interface ResolvedPath {
@@ -320,23 +320,54 @@ export default class Storylines {
   }
 
   /**
-   * Apply an array of operations to update the Reader's state, and return the resources they changed
+   * Apply an array of operations to update the Reader's state, and return what they changed:
+   * the resources first, then notes and characters in their order
    */
-  applyOperations(operations: Operation[]): ResourceChange[] {
+  applyOperations(operations: Operation[]): Change[] {
     const before = structuredClone(this.state.resources);
-    for (const o of operations) {
-      this.applyOperation(o);
-    }
+    const changes = operations.flatMap((o) => this.applyOperation(o) ?? []);
     this.updateResourcesUI();
-    return Object.keys(this.resources)
+    const resourceChanges: Change[] = Object.keys(this.resources)
       .filter((r) => JSON.stringify(before[r]) !== JSON.stringify(this.state.resources[r]))
-      .map((resource) => ({resource, before: before[resource], after: this.state.resources[resource]}));
+      .map((resource) => ({
+        type: 'resource',
+        resource,
+        before: before[resource],
+        after: this.state.resources[resource],
+      }));
+    return [...resourceChanges, ...changes];
   }
 
   /**
-   * Apply a single operation to update the Reader's state
+   * Apply a single operation to update the Reader's state; a note or a character returns its change
    */
-  applyOperation(operation: Operation): void {
+  applyOperation(operation: Operation): Change | undefined {
+    if (!('lhs' in operation)) {
+      return this.applyTextOperation(operation);
+    }
+    this.applyAssignment(operation);
+  }
+
+  applyTextOperation(operation: Exclude<Operation, Assignment>): Change {
+    switch (operation._type) {
+      case 'note':
+        return {type: 'note', text: String(this.resolveValue(operation.text) ?? '')};
+      case 'character': {
+        const name = String(this.resolveValue(operation.name) ?? '');
+        const after = String(this.resolveValue(operation.description) ?? '');
+        // Saves from before characters existed have none
+        this.state.characters ??= {};
+        const characters = this.state.characters;
+        const before = characters[name];
+        characters[name] = after;
+        return {type: 'character', name, before, after};
+      }
+      default:
+        return assertNever(operation, 'Invalid operation type');
+    }
+  }
+
+  applyAssignment(operation: Assignment): void {
     const lhs = this.resolveStatePath(operation.lhs, true);
 
     if (lhs.missingOnLastLevel && operation.operator !== '=' && operation.operator !== '||=') {
