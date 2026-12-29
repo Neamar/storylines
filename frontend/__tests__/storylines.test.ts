@@ -412,6 +412,22 @@ describe('Storylines', () => {
         expect(changes).toEqual([{type: 'resource', resource: 'r', before: 10, after: 15}]);
       });
 
+      it('should keep resources within their min and max after every operation', () => {
+        stubStoryline.resources = {r: {min: 0, max: 100}, free: {}};
+        stubStoryline.state.resources = {r: 90, free: 90};
+        const changes = stubStoryline.applyOperations([
+          {lhs: buildState(['resources', 'r']), operator: '+=', rhs: 50},
+          {lhs: buildState(['resources', 'r']), operator: '-=', rhs: 30},
+          {lhs: buildState(['resources', 'free']), operator: '+=', rhs: 50},
+        ]);
+
+        expect(stubStoryline.state.resources).toEqual({r: 70, free: 140});
+        expect(changes[0]).toEqual({type: 'resource', resource: 'r', before: 90, after: 70});
+
+        stubStoryline.applyOperations([{lhs: buildState(['resources', 'r']), operator: '=', rhs: -5}]);
+        expect(stubStoryline.state.resources.r).toBe(0);
+      });
+
       it('should return notes and characters after the resources, in their order', () => {
         stubStoryline.state.resources = {r: 10};
         stubStoryline.state.global = {bio: 'A mercenary'};

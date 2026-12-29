@@ -416,6 +416,21 @@ export default class Storylines {
       default:
         assertNever(operation.operator, 'Invalid operator');
     }
+
+    if (lhs.parent === this.state.resources) {
+      this.clampResource(lhs.key);
+    }
+  }
+
+  /**
+   * Keep a resource within its min and max
+   */
+  clampResource(key: string): void {
+    const {min = -Infinity, max = Infinity} = this.resources[key] ?? {};
+    const value = this.state.resources[key];
+    if (typeof value === 'number') {
+      this.state.resources[key] = Math.min(Math.max(value, min), max);
+    }
   }
 
   /**
