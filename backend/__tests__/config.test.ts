@@ -159,6 +159,19 @@ TEST
       };
       expect(config.validateConfig(c)).toEqual(c);
     });
+
+    it('should validate resource min and max', () => {
+      const withBounds = (bounds) => {
+        const c = getBasicConfig();
+        c.resources.resource1 = {description: 'TEST', format: '%s', display_name: 'TEST', default: 50, ...bounds};
+        return c;
+      };
+      expect(config.validateConfig(withBounds({min: 0, max: 100}))).toEqual(withBounds({min: 0, max: 100}));
+      expect(() => config.validateConfig(withBounds({min: '0'}))).toThrow(/min must be a number/);
+      expect(() => config.validateConfig(withBounds({min: 10, max: 0}))).toThrow(/greater than max/);
+      expect(() => config.validateConfig(withBounds({max: 10}))).toThrow(/outside its min and max/);
+      expect(() => config.validateConfig(withBounds({min: 0, default: 'a'}))).toThrow(/numeric default/);
+    });
   });
 
   describe('getConfig()', () => {

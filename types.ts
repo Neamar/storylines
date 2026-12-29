@@ -93,6 +93,9 @@ export interface Resource {
   format: string;
   display_name: string;
   default: unknown;
+  // Inclusive bounds the engine keeps the value within; unbounded when absent
+  min?: number;
+  max?: number;
 }
 
 export interface State {

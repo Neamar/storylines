@@ -35,6 +35,7 @@ export function buildStoryConfig(configContent: string): Record<string, unknown>
  * - have a format that is a string containing '%s'
  * - have a display name that is a string
  * - have a default value
+ * - optionally have numeric min and max, with min <= default <= max
  * @throws on invalid resource
  */
 function validateResource(resource: Record<string, unknown>): void {
@@ -45,6 +46,22 @@ function validateResource(resource: Record<string, unknown>): void {
   }
   helpers.validateKeyType(resource, 'display_name', 'string', 'Missing resource display_name');
   helpers.validateKeyType(resource, 'default', null, 'Missing resource default value');
+
+  for (const key of ['min', 'max']) {
+    if (resource[key] !== undefined && typeof resource[key] !== 'number') {
+      throw new Error(`Resource ${key} must be a number, not ${JSON.stringify(resource[key])}`);
+    }
+  }
+  const {min = -Infinity, max = Infinity} = resource as {min?: number; max?: number};
+  if (min > max) {
+    throw new Error(`Resource min (${min}) is greater than max (${max})`);
+  }
+  if ((min > -Infinity || max < Infinity) && typeof resource.default !== 'number') {
+    throw new Error('A resource with min or max must have a numeric default');
+  }
+  if ((resource.default as number) < min || (resource.default as number) > max) {
+    throw new Error(`Resource default (${resource.default}) is outside its min and max`);
+  }
 }
 
 /**

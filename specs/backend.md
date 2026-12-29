@@ -45,6 +45,8 @@ resources:
         format: "%s"
         display_name: "Resource 1"
         default: 100
+        min: 0
+        max: 100
     "resource2":
         description: "Resource description"
         format: "%s¥"
@@ -65,6 +67,7 @@ In this document, the term "config" means the values defined in this file.
     - `format`, string, a placeholder containing a `%s` token. This will be used every time the value is presented to the *Reader*, to format it appropriately. A *format* without a `%s` is invalid.
     - `display_name`, string, the name used when displaying the resource to the user
     - `default`, (integer|string|float|array), the default value when starting a new `Story`
+    - `min` and `max`, optional numbers: the engine keeps the resource between them (inclusive) after every operation, so `r.gold -= 50` with 30 gold and `min: 0` leaves 0. Unbounded when absent. The `default` must be a number within them.
 
 ### `assets/` folder
 This folder should contain all the required assets for your storyline---images, music, etc.
