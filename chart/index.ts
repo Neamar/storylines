@@ -1,6 +1,4 @@
-// Explore every choice of a story, and draw how events follow each other within each storyline.
-import crypto from 'node:crypto';
-import {readPaths} from '../check/index.ts';
+// Play random stories, and draw how events follow each other within each storyline.
 import Storyline from '../frontend/storylines.ts';
 import type {StoryBundle} from '../types.ts';
 
@@ -13,12 +11,16 @@ interface Node {
 }
 
 export interface ChartOptions {
-  verbose?: boolean;
+  // Stop after this many stories in a row that drew nothing new
+  patience?: number;
+  maxRuns?: number;
+  // A story longer than this is given up (a repeatable event looping forever)
+  maxEvents?: number;
 }
 
 export interface ChartResult {
-  stories: number;
-  states: number;
+  runs: number;
+  unfinished: number;
   seconds: number;
   endings: Record<string, number>;
   unreached: string[];
@@ -31,20 +33,15 @@ interface PathContext {
   previousStoryline: string | null;
 }
 
-// Like JSON.stringify, but with keys sorted, so the same state always gives the same string,
-// whatever order its values were set in
-export function serializeState(value: unknown): string {
-  if (value === null || typeof value !== 'object') {
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map(serializeState).join(',')}]`;
-  }
-  const object = value as Record<string, unknown>;
-  const keys = Object.keys(object)
-    .filter((k) => object[k] !== undefined)
-    .sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${serializeState(object[k])}`).join(',')}}`;
+// Small seeded generator (mulberry32), so the same story always gives the same chart
+function seededRandom(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 function toDot(relations: Map<string, Map<string, Node>>): string {
@@ -82,33 +79,24 @@ function toDot(relations: Map<string, Map<string, Node>>): string {
 }
 
 export function chart(story: StoryBundle, options: ChartOptions = {}): ChartResult {
+  const {patience = 2000, maxRuns = 100_000, maxEvents = 10_000} = options;
   const startDate = Date.now();
-  let totalStories = 0;
-  let lastPercentage = 0;
+  const random = seededRandom(1);
 
   const visited = new Set<string>();
   const endings = new Map<string, number>();
-  const states = new Set<string>();
   // storyline -> event -> node
   const relations = new Map<string, Map<string, Node>>();
   let currentActions: string[] = [];
-  const storyline = new Storyline(story, {
-    displayEvent: (_event, actions) => {
-      // A disabled action leads nowhere
-      currentActions = actions.filter((a) => a.enabled).map((a) => a.name);
-    },
-    displayResources: () => {},
-  });
-  storyline.start();
-
-  // Two states are the same for the rest of the story when they agree on the events already seen,
-  // and on every value a condition can read: values never read (often resources) can't change what happens next
-  const relevantPaths = readPaths(story);
-  function stateKey(): string {
-    const values = relevantPaths.map((p) => storyline.resolveValue(p));
-    const viewed = Object.keys(storyline.state.viewed_events || {}).sort();
-    return serializeState([viewed, values]);
-  }
+  const newStoryline = () =>
+    new Storyline(story, {
+      displayEvent: (_event, actions) => {
+        // A disabled action leads nowhere
+        currentActions = actions.filter((a) => a.enabled).map((a) => a.name);
+      },
+      displayResources: () => {},
+    });
+  let storyline = newStoryline();
 
   function node(storylineSlug: string, event: string): Node {
     let nodes = relations.get(storylineSlug);
@@ -134,11 +122,12 @@ export function chart(story: StoryBundle, options: ChartOptions = {}): ChartResu
       const edges = node(storylineSlug, last);
       (context.previousStoryline === storylineSlug ? edges.direct : edges.indirect).add(slug);
     }
-    return {lastInStoryline: {...context.lastInStoryline, [storylineSlug]: slug}, previousStoryline: storylineSlug};
+    context.lastInStoryline[storylineSlug] = slug;
+    context.previousStoryline = storylineSlug;
+    return context;
   }
 
   function recordEnding(slug: string, storylineSlug: string, context: PathContext): void {
-    totalStories += 1;
     endings.set(slug, (endings.get(slug) || 0) + 1);
     const final = node(storylineSlug, slug);
     final.isFinal = true;
@@ -152,61 +141,50 @@ export function chart(story: StoryBundle, options: ChartOptions = {}): ChartResu
     }
   }
 
-  // savedState restores the full state to explore each action, stateKey tells if it was explored already
-  function walkTree(
-    savedState: string,
-    key: string,
-    parentContext: PathContext,
-    depth: number,
-    left: number,
-    right: number,
-  ) {
-    const actionsAtThisPoint = currentActions;
-    const currentEvent = storyline.currentEvent!;
-    const slug = storyline.getEventSlug(currentEvent);
-    visited.add(slug);
-    const context = recordEvent(slug, currentEvent.storyline, parentContext);
-
-    if (actionsAtThisPoint.length === 0) {
-      recordEnding(slug, currentEvent.storyline, context);
-      return;
-    }
-
-    const stateHash = crypto.createHash('md5').update(key).digest('hex');
-    if (states.has(stateHash)) {
-      // Already explored from this state
-      return;
-    }
-    states.add(stateHash);
-
-    actionsAtThisPoint.forEach((action, index) => {
-      storyline.state = JSON.parse(savedState);
-      storyline.currentEvent = currentEvent;
-
-      const progress = left + ((right - left) / actionsAtThisPoint.length) * index;
-      const nextProgress = left + ((right - left) / actionsAtThisPoint.length) * (index + 1);
-      if (options.verbose) {
-        console.log(`${' '.repeat(depth * 2)}"${action}" on ${slug} (${progress}%)`);
+  // Play one story, picking every action at random. False when it didn't end within maxEvents
+  function playOnce(): boolean {
+    storyline = newStoryline();
+    storyline.start();
+    const context: PathContext = {lastInStoryline: {}, previousStoryline: null};
+    for (let i = 0; i < maxEvents; i++) {
+      const currentEvent = storyline.currentEvent!;
+      const slug = storyline.getEventSlug(currentEvent);
+      visited.add(slug);
+      recordEvent(slug, currentEvent.storyline, context);
+      if (currentActions.length === 0) {
+        recordEnding(slug, currentEvent.storyline, context);
+        return true;
       }
-      if (Math.floor(progress) !== lastPercentage) {
-        lastPercentage = Math.floor(progress);
-        console.log(`Progress: ${lastPercentage}%`);
-      }
-
       // Synchronously moves to the next event
-      storyline.respondToEvent(action);
-      walkTree(JSON.stringify(storyline.state), stateKey(), context, depth + 1, progress, nextProgress);
-    });
+      storyline.respondToEvent(currentActions[Math.floor(random() * currentActions.length)]);
+    }
+    return false;
   }
 
-  walkTree(JSON.stringify(storyline.state), stateKey(), {lastInStoryline: {}, previousStoryline: null}, 0, 0, 100);
+  // Exploring every choice is exponential, but the graph is small: random stories find all of it quickly.
+  // Stop once `patience` stories in a row drew nothing new.
+  let runs = 0;
+  let unfinished = 0;
+  let lastGraph = '';
+  let lastChange = 0;
+  while (runs < maxRuns && runs - lastChange < patience) {
+    runs += 1;
+    if (!playOnce()) {
+      unfinished += 1;
+    }
+    const graph = toDot(relations);
+    if (graph !== lastGraph) {
+      lastGraph = graph;
+      lastChange = runs;
+    }
+  }
 
   return {
-    stories: totalStories,
-    states: states.size,
+    runs,
+    unfinished,
     seconds: Math.round((Date.now() - startDate) / 1000),
     endings: Object.fromEntries([...endings].sort((a, b) => b[1] - a[1])),
     unreached: storyline.events.map((e) => storyline.getEventSlug(e)).filter((e) => !visited.has(e)),
-    graph: toDot(relations),
+    graph: lastGraph,
   };
 }

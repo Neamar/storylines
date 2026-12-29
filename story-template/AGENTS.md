@@ -11,7 +11,7 @@ After every change:
 2. `npx storylines play . 0 1 0`: plays the story in the terminal, choosing the first action, then the second, then the first. It prints each event's text and, at the end, the choices available. Use it to walk through what you wrote. The same choices always replay the same path. After each choice, it prints what changed in the state (`r.vivres: 190 → 130`, `g.cook: (unset) → "fox"`), and under an event's title what its `on_display` changed. `--state` prints the whole final state.
    - `--only-last` prints only the last event and the choices available; `--from storyline/event` starts printing at the first display of that event. No need to cut the output by hand.
    - `--set` changes the initial state before playing, to try a variant of an event without replaying the whole path: `npx storylines play . --set g.cook=fox --set r.vivres=100 --set s.boarding.step=5 0 1`. Any operation works (`--set 'r.gold += 10'`); a value that isn't a number, `true`, `false` or `null` is read as text. The variable's storyline must exist.
-3. `npx storylines chart . summary.json chart.dot` explores every path, and lists the endings reached and the events never reached.
+3. `npx storylines chart . summary.json chart.dot` plays thousands of random stories, and lists the endings reached and the events not reached (an event behind a very rare combination of choices can be missed).
 
 The author reads the story with `npx storylines local .` (http://localhost:3000/). Every push to the main branch publishes it on GitHub Pages, provided `storylines check .` reports no errors. Every push and pull request also uploads the chart (`chart.svg`), linked from the summary page of the "Check and chart" run.
 

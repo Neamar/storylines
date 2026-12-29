@@ -1,4 +1,4 @@
-# Checks the story and uploads the chart of every path (chart.svg) on each push and pull request.
+# Checks the story and uploads the chart of the story (chart.svg) on each push and pull request.
 # The link to chart.svg is on the run's summary page.
 name: Check and chart
 

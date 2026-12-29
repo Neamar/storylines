@@ -84,13 +84,12 @@ program
 program
   .command('chart <story> [summary] [dot]')
   .description(
-    'play every choice; print the endings reached and the events never reached, write them to summary (JSON) and the graph to dot (graphviz)',
+    'play random stories until nothing new shows up; print the endings reached and the events never reached, write them to summary (JSON) and the graph to dot (graphviz)',
   )
-  .option('-v, --verbose', 'Verbose output')
-  .action((story: string, summary: string | undefined, dot: string | undefined, options: {verbose?: boolean}) => {
+  .action((story: string, summary: string | undefined, dot: string | undefined) => {
     // A story folder, or an already compiled story
     const bundle = fs.statSync(story).isDirectory() ? compileStory(story) : JSON.parse(fs.readFileSync(story, 'utf8'));
-    const {graph, ...result} = chart(bundle, {verbose: options.verbose});
+    const {graph, ...result} = chart(bundle);
     if (dot) {
       fs.writeFileSync(dot, graph);
     } else {
@@ -101,12 +100,15 @@ program
     }
     console.log('\nEndings reached:');
     for (const [ending, count] of Object.entries(result.endings)) {
-      console.log(`  ${ending}: ${count} stories`);
+      console.log(`  ${ending}: ${Math.round((count / result.runs) * 100)}% of stories`);
     }
     console.log(
-      `\nEvents never reached (${result.unreached.length}):${result.unreached.map((e) => `\n  ${e}`).join('')}`,
+      `\nEvents not reached (${result.unreached.length}):${result.unreached.map((e) => `\n  ${e}`).join('')}`,
     );
-    console.log(`\n${result.stories} stories, ${result.states} distinct states, in ${result.seconds}s`);
+    if (result.unfinished) {
+      console.log(`\n${result.unfinished} stories never ended: a repeatable event may loop forever`);
+    }
+    console.log(`\n${result.runs} random stories, in ${result.seconds}s`);
   });
 
 program
