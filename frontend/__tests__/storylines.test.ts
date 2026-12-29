@@ -1078,6 +1078,36 @@ describe('Storylines', () => {
       ]);
     });
 
+    it('should hide actions whose condition fails, and disable those whose enabled condition fails', () => {
+      const event = simpleMatchingEvent(1);
+      const no = {_type: 'atomic_condition', lhs: true, operator: '==', rhs: false};
+      event.actions = {
+        shown: {operations: []},
+        hidden: {operations: [], condition: no},
+        greyed: {operations: [], enabled: no},
+      };
+      stubStoryline.events = [event];
+      stubStoryline.callbacks.displayEvent = vi.fn();
+
+      stubStoryline.nextEvent();
+      expect(stubStoryline.callbacks.displayEvent.mock.calls[0][1]).toEqual([
+        {name: 'shown', enabled: true},
+        {name: 'greyed', enabled: false},
+      ]);
+      expect(() => stubStoryline.respondToEvent('greyed')).toThrow(/Action greyed is not available/);
+      expect(() => stubStoryline.respondToEvent('hidden')).toThrow(/Action hidden is not available/);
+    });
+
+    it('should throw when every visible action is disabled', () => {
+      const event = simpleMatchingEvent(1);
+      event.actions = {
+        greyed: {operations: [], enabled: {_type: 'atomic_condition', lhs: true, operator: '==', rhs: false}},
+      };
+      stubStoryline.events = [event];
+
+      expect(() => stubStoryline.nextEvent()).toThrow(/Every action of event .* is disabled/);
+    });
+
     it('should pass the resources changed by an action to displayActionText, even without text', () => {
       stubStoryline.state.resources = {r: 1};
       const event = simpleMatchingEvent(1);

@@ -73,9 +73,10 @@ function eventSlug(event: StoryEvent): string {
 }
 
 export function eventConditions(event: StoryEvent): Condition[] {
-  return [event.trigger?.condition, ...Object.values(event.actions || {}).map((a) => a.condition)].filter(
-    (c): c is Condition => c !== undefined,
-  );
+  return [
+    event.trigger?.condition,
+    ...Object.values(event.actions || {}).flatMap((a) => [a.condition, a.enabled]),
+  ].filter((c): c is Condition => c !== undefined);
 }
 
 export function eventOperations(event: StoryEvent): Operation[] {

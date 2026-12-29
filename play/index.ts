@@ -1,6 +1,6 @@
 // Play a story in the terminal, following a list of choices. The same choices always give the same story.
 import {parseOperation} from '../backend/expressions.ts';
-import Storylines, {type Change} from '../frontend/storylines.ts';
+import Storylines, {type Change, type DisplayedAction} from '../frontend/storylines.ts';
 import type {State, StoryBundle} from '../types.ts';
 
 export interface PlayOptions {
@@ -90,7 +90,7 @@ function parseSet(set: string) {
 export function play(story: StoryBundle, options: PlayOptions): PlayResult {
   const lines: string[] = [];
   let description = '';
-  let actions: string[] = [];
+  let actions: DisplayedAction[] = [];
   // Start of each event in lines, to print from a given event
   const eventStarts: {slug: string; line: number}[] = [];
   // Changes made by on_display, printed under the event title
@@ -167,9 +167,12 @@ export function play(story: StoryBundle, options: PlayOptions): PlayResult {
       if (!Number.isInteger(choice) || choice < 0 || choice >= actions.length) {
         throw new Error(`Choice ${choice} doesn't exist here, valid choices are 0 to ${actions.length - 1}`);
       }
-      lines.push(`> [${choice}] ${actions[choice]}`, '');
+      if (!actions[choice].enabled) {
+        throw new Error(`Choice ${choice} is disabled here`);
+      }
+      lines.push(`> [${choice}] ${actions[choice].name}`, '');
       picking = true;
-      storyline.respondToEvent(actions[choice]);
+      storyline.respondToEvent(actions[choice].name);
       showEvent();
     }
   } catch (e) {
@@ -181,7 +184,7 @@ export function play(story: StoryBundle, options: PlayOptions): PlayResult {
   if (actions.length === 0) {
     lines.push('(end of the story)');
   } else {
-    lines.push('Available choices:', ...actions.map((a, i) => `  [${i}] ${a}`));
+    lines.push('Available choices:', ...actions.map((a, i) => `  [${i}] ${a.enabled ? '' : '(disabled) '}${a.name}`));
   }
 
   if (options.from && options.from !== 'last' && !eventStarts.some((e) => e.slug === options.from)) {

@@ -176,6 +176,13 @@ TEST
         expect(() => event.validateEvent(e)).toThrow(/condition should be of type 'string', not 'boolean'/i);
       });
 
+      it('should ensure actions enabled is a string', () => {
+        var e = getValidEvent();
+        e.actions = {OK: {enabled: true}};
+
+        expect(() => event.validateEvent(e)).toThrow(/enabled should be of type 'string', not 'boolean'/i);
+      });
+
       it('should ensure actions text is a string', () => {
         var e = getValidEvent();
         e.actions = {OK: {text: 12}};
@@ -208,6 +215,18 @@ TEST
         'Hello ',
         {_type: 'state', data: ['storylines', 'storyline_slug', 'name']},
       ]);
+    });
+
+    it('should parse the action enabled condition', () => {
+      var e = getBasicEvent();
+      e.actions = {OK: {enabled: 'sl.ready'}};
+
+      expect(event.parseEvent(e).actions.OK.enabled).toEqual({
+        _type: 'atomic_condition',
+        lhs: {_type: 'state', data: ['storylines', 'storyline_slug', 'ready']},
+        operator: '==',
+        rhs: true,
+      });
     });
 
     it('should parse the action text', () => {

@@ -93,8 +93,9 @@ export function chart(story: StoryBundle, options: ChartOptions = {}): ChartResu
   const relations = new Map<string, Map<string, Node>>();
   let currentActions: string[] = [];
   const storyline = new Storyline(story, {
-    displayEvent: (_event: string, actions: string[]) => {
-      currentActions = actions;
+    displayEvent: (_event, actions) => {
+      // A disabled action leads nowhere
+      currentActions = actions.filter((a) => a.enabled).map((a) => a.name);
     },
     displayResources: () => {},
   });

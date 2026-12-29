@@ -68,6 +68,12 @@ blockquote {
   background: var(--accent);
 }
 
+/* An action the reader can't pick yet, as opposed to the picked one */
+.actions:has(button:enabled) button:disabled {
+  border-style: dashed;
+  opacity: 0.4;
+}
+
 .resource-changes {
   padding: 0.5rem 1rem;
   border-left: 3px solid var(--accent);

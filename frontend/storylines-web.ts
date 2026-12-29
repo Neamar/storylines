@@ -66,7 +66,7 @@ const displayEvent: Callbacks['displayEvent'] = (description, actions, respondTo
   const changesList = changes.length ? [createChanges(changes)] : [];
   const buttons = createDiv('actions');
   buttons.append(
-    ...actions.map((action) => {
+    ...actions.map(({name: action, enabled}) => {
       // Keep only the picked action, disabled, so the choice stays visible above its text
       const button = createButton(action, () => {
         button.disabled = true;
@@ -77,6 +77,7 @@ const displayEvent: Callbacks['displayEvent'] = (description, actions, respondTo
         }
         respondToEvent(action);
       });
+      button.disabled = !enabled;
       return button;
     }),
   );
