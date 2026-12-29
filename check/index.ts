@@ -102,23 +102,6 @@ function related(a: string, b: string): boolean {
   return a === b || a.startsWith(`${b}.`) || b.startsWith(`${a}.`);
 }
 
-/**
- * Every state path whose value can change what happens: read by a condition, or used to compute another value
- */
-export function readPaths(story: StoryBundle): StateAccess[] {
-  const paths = new Map<string, StateAccess>();
-  for (const event of story.events) {
-    const accesses = [
-      ...eventConditions(event).flatMap(conditionReads),
-      ...eventAssignments(event).flatMap((o) => stateAccesses(o.rhs)),
-    ];
-    for (const access of accesses) {
-      paths.set(pathOf(access), access);
-    }
-  }
-  return [...paths.keys()].sort().map((p) => paths.get(p)!);
-}
-
 export function checkStory(story: StoryBundle): Issue[] {
   const issues: Issue[] = [];
   const reads: Access[] = [];

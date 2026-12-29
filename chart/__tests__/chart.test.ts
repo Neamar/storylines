@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {parseCondition, parseOperation} from '../../backend/expressions.ts';
 import type {StoryBundle, StoryEvent} from '../../types.ts';
-import {chart, serializeState} from '../index.ts';
+import {chart} from '../index.ts';
 
 function event(storyline: string, name: string, condition: string, actions: Record<string, string[]> = {}): StoryEvent {
   return {
@@ -52,7 +52,8 @@ describe('chart()', () => {
 
   it('should list endings and unreached events', () => {
     const result = chart(story([...branching.events, event('a', 'never', 'g.nope')]));
-    expect(result.endings).toEqual({'end/end': 2});
+    expect(Object.keys(result.endings)).toEqual(['end/end']);
+    expect(result.endings['end/end']).toBe(result.runs);
     expect(result.unreached).toEqual(['a/never']);
   });
 
@@ -62,49 +63,34 @@ describe('chart()', () => {
     expect(chart(disabled).unreached).toEqual(['b/detour', 'a/after_detour']);
   });
 
-  it('should explore a state once, whatever the order its values were set in', () => {
-    const result = chart(
-      story([
-        event('a', 'start', 'NOT g.x', {XY: ['g.x = true', 'g.y = true'], YX: ['g.y = true', 'g.x = true']}),
-        event('a', 'next', 'g.x AND g.y', {Continue: ['g.done = true']}),
-        event('end', 'end', 'g.done'),
-      ]),
-      {},
-    );
-    expect(result.stories).toBe(1);
+  it('should stop once nothing new shows up, and always give the same result', () => {
+    const result = chart(branching, {patience: 50});
+    expect(result.runs).toBeLessThan(200);
+    expect(result.unfinished).toBe(0);
+    expect(chart(branching, {patience: 50})).toMatchObject({runs: result.runs, endings: result.endings});
   });
 
-  it('should ignore values no condition reads', () => {
-    const result = chart(
-      story([
-        event('a', 'start', 'NOT g.started', {Rich: ['g.started = true', 'r.gold = 10'], Poor: ['g.started = true']}),
-        event('a', 'next', 'g.started', {Continue: ['g.done = true']}),
-        event('end', 'end', 'g.done'),
-      ]),
-      {},
+  it('should find an event hidden behind several choices', () => {
+    // 1 story in 32 reaches a/secret
+    const steps = [0, 1, 2, 3, 4].map((i) =>
+      event('a', `step${i}`, `g.step == ${i}`, {
+        Good: [`g.step = ${i + 1}`, 'g.good += 1'],
+        Bad: [`g.step = ${i + 1}`],
+      }),
     );
-    expect(result.stories).toBe(1);
+    steps[0].trigger.condition = parseCondition('g.step == null');
+    steps[0].actions!.Good.operations = ['g.step = 1', 'g.good = 1'].map((o) => parseOperation(o, {storyline: 'a'}));
+    steps[0].actions!.Bad.operations = ['g.step = 1', 'g.good = 0'].map((o) => parseOperation(o, {storyline: 'a'}));
+    const result = chart(
+      story([...steps, event('a', 'secret', 'g.step == 5 AND g.good == 5'), event('end', 'end', 'g.step == 5')]),
+    );
+    expect(result.unreached).toEqual([]);
   });
 
-  it('should not merge states that differ in a value a condition reads', () => {
-    const result = chart(
-      story([
-        event('a', 'start', 'NOT g.started', {Rich: ['g.started = true', 'r.gold = 10'], Poor: ['g.started = true']}),
-        event('a', 'next', 'g.started', {Continue: ['g.done = true']}),
-        event('a', 'rich_ending', 'g.done AND r.gold > 5'),
-        event('end', 'end', 'g.done'),
-      ]),
-      {},
-    );
-    expect(result.endings).toEqual({'a/rich_ending': 1, 'end/end': 1});
-  });
-});
-
-describe('serializeState()', () => {
-  it('should not depend on key order', () => {
-    expect(serializeState({b: 1, a: {d: [1, {f: 2, e: 3}], c: null}})).toBe(
-      '{"a":{"c":null,"d":[1,{"e":3,"f":2}]},"b":1}',
-    );
-    expect(serializeState({foo: 'bar', bar: 1})).toBe(serializeState({bar: 1, foo: 'bar'}));
+  it('should give up on a story that never ends', () => {
+    const loop = event('a', 'loop', 'NOT g.never', {Again: []});
+    loop.repeatable = true;
+    const result = chart(story([loop]), {patience: 3, maxEvents: 20});
+    expect(result).toMatchObject({runs: 4, unfinished: 4, endings: {}});
   });
 });

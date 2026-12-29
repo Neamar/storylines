@@ -7,6 +7,10 @@
 - `storylines play` prints notes and characters.
 - Engine: the changes given to `displayEvent` and `displayActionText` now have a `type`: `resource`, `note` or `character`. `ResourceChange` is renamed `Change`. Characters are kept in the state, under `characters`.
 
+### Breaking
+
+- `chart` no longer plays every choice, which took too long on stories with many resources: it plays random stories until 2000 in a row draw nothing new. The time now grows with the length of the story. The summary has `runs` and `unfinished` (stories that never ended) instead of `stories` and `states`, `endings` counts random stories, and an event behind a very rare combination of choices can be listed as not reached. `--verbose` is gone.
+
 ## 11.0.0 (2026-12-23)
 
 ### Breaking

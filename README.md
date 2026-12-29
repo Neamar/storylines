@@ -19,14 +19,14 @@ Add the engine to your story folder (`npm install --save-dev storylines`), then:
 * `npx storylines play . 0 2 1` plays the story in the terminal, picking the first, third then second action, and prints the text of each event and the choices left, with what each choice and each `on_display` changed in the state (`r.gold: 100 → 90`). `--only-last` prints only the last event and its choices, `--from storyline/event` starts printing at that event, `--set 'g.cook="fox"'` (repeatable, any operation) changes the initial state before playing, and `--state` prints the final state.
 * `npx storylines build . site` writes a playable static website (HTML, JS and the compiled story) into `site/`, to publish anywhere.
 * `npx storylines compile . story.json` compiles the story to a single JSON file, and fails with an explanation if the story is invalid.
-* `npx storylines chart . summary.json chart.dot` plays every possible choice, lists the endings reached and the events never reached (also written to `summary.json`), and draws the storylines as a [graphviz](https://graphviz.org/) graph (`dot -Tsvg -o chart.svg chart.dot`). States that only differ in values no condition reads (often resources) are explored once. By convention, the chart expects the final event to be `storylines/end/end.md`.
+* `npx storylines chart . summary.json chart.dot` plays random stories until 2000 in a row show nothing new, lists the endings reached (with how often) and the events not reached (also written to `summary.json`), and draws the storylines as a [graphviz](https://graphviz.org/) graph (`dot -Tsvg -o chart.svg chart.dot`). The chart is the same at every run, and the time grows with the length of the story, not with its number of paths; an event that only a very rare combination of choices reaches can be missed. By convention, the chart expects the final event to be `storylines/end/end.md`.
 
 ### Starting a story
 `cp -r node_modules/storylines/story-template/. .` adds three files to your story:
 
 * `AGENTS.md`, a guide for AI agents writing the story: how the engine works, which tools to run after each change, and the writing conventions. Fill in its last section: premise, characters, resources and storylines.
 * `.github/workflows/publish.yml`, which checks the story and publishes it on GitHub Pages at every push to the main branch. Enable it once in the repository settings: *Pages* > *Build and deployment* > *Source*: *GitHub Actions*. The story is then playable at `https://<user>.github.io/<repository>/`.
-* `.github/workflows/chart.yml`, which checks the story at every push and pull request, and uploads the chart of every path (`chart.svg`, linked from the run's summary page).
+* `.github/workflows/chart.yml`, which checks the story at every push and pull request, and uploads the chart of the story (`chart.svg`, linked from the run's summary page).
 
 ## Developing the engine
 Requires Node 20 or later.
