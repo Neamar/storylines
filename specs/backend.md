@@ -270,7 +270,7 @@ An *Operation* changes the *State*. It is formed of three components in this ord
 Two more operations don't take a target, to show something to the *Reader* along with the resource changes:
 
 * `NOTE "text"`, shows `text` with the changes, to emphasize an important decision: `NOTE "You hired a bodyguard"`.
-* `CHARACTER "name" "description"`, adds `name` to the *Reader*'s character index, or updates its description if already there: `CHARACTER "Olrik" "One-eyed mercenary, now your bodyguard"`. The index keeps characters in the order they were first added. It is shown to the *Reader*, but conditions can't read it: set a flag such as `sl.olrik_met` if an event needs to know.
+* `CHARACTER "name" "description"`, adds `name` to the *Reader*'s character index, or updates its description if already there (an unchanged description shows nothing): `CHARACTER "Olrik" "One-eyed mercenary, now your bodyguard"`. The index keeps characters in the order they were first added. It is shown to the *Reader*, but conditions can't read it: set a flag such as `sl.olrik_met` if an event needs to know.
 
 Both take values, so a state access works too: `CHARACTER "Olrik" sl.olrik_bio`. The texts are shown as plain text: no Markdown, no `{{ }}`. Since these operations start with a keyword, YAML reads the quotes fine, but a text containing `: ` or ` #` still needs the whole line quoted (see "YAML gotcha").
 

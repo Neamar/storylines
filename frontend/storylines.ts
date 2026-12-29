@@ -348,7 +348,7 @@ export default class Storylines {
     this.applyAssignment(operation);
   }
 
-  applyTextOperation(operation: Exclude<Operation, Assignment>): Change {
+  applyTextOperation(operation: Exclude<Operation, Assignment>): Change | undefined {
     switch (operation._type) {
       case 'note':
         return {type: 'note', text: String(this.resolveValue(operation.text) ?? '')};
@@ -360,7 +360,8 @@ export default class Storylines {
         const characters = this.state.characters;
         const before = characters[name];
         characters[name] = after;
-        return {type: 'character', name, before, after};
+        // An unchanged description is not shown
+        return before === after ? undefined : {type: 'character', name, before, after};
       }
       default:
         return assertNever(operation, 'Invalid operation type');

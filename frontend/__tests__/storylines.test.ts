@@ -446,6 +446,15 @@ describe('Storylines', () => {
         ]);
         expect(stubStoryline.state.characters).toEqual({Olrik: 'Your bodyguard'});
       });
+
+      it('should not return a character whose description is unchanged', () => {
+        stubStoryline.state.characters = {Olrik: 'Your bodyguard'};
+        const changes = stubStoryline.applyOperations([
+          {_type: 'character', name: 'Olrik', description: 'Your bodyguard'},
+        ]);
+
+        expect(changes).toEqual([]);
+      });
     });
 
     describe('testAtomicCondition()', () => {
