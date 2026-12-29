@@ -2,14 +2,33 @@
 
 ## Unreleased
 
-- New operations `NOTE "text"`, shown with the changes to emphasize an important decision, and `CHARACTER "name" "description"`, which adds a character to the reader's character index or updates it.
-- The player shows notes and characters with the resource changes, and a new button opens the character index, for stories that use `CHARACTER`.
-- `storylines play` prints notes and characters.
-- Engine: the changes given to `displayEvent` and `displayActionText` now have a `type`: `resource`, `note` or `character`. `ResourceChange` is renamed `Change`. Characters are kept in the state, under `characters`.
-
 ### Breaking
 
 - `chart` no longer plays every choice, which took too long on stories with many resources: it plays random stories until 2000 in a row draw nothing new. The time now grows with the length of the story. The summary has `runs` and `unfinished` (stories that never ended) instead of `stories` and `states`, `endings` counts random stories, and an event behind a very rare combination of choices can be listed as not reached. `--verbose` is gone.
+
+## 12.0.0 (2026-12-29)
+
+### Breaking
+
+- Engine: `displayEvent` now receives its actions as `{name, enabled}` objects instead of strings. A custom player must read `action.name`, and show the action as disabled when `enabled` is false.
+- Engine: `respondToEvent` refuses hidden and disabled actions; it accepted hidden ones before.
+- Engine: the changes given to `displayEvent` and `displayActionText` now have a `type`: `resource`, `note` or `character`. `ResourceChange` is renamed `Change`. Characters are kept in the state, under `characters`.
+
+### Added
+
+- An action can have an `enabled` condition. Its `condition` still hides it; when `enabled` is not met, the action is shown greyed out: a choice the reader can't make (yet). An event whose visible actions are all disabled stops the story with an error. `storylines play` marks these choices `(disabled)` and refuses to pick them.
+- New operations `NOTE "text"`, shown with the changes to emphasize an important decision, and `CHARACTER "name" "description"`, which adds a character to the reader's character index or updates it.
+- The player shows notes and characters with the resource changes, and a new button opens the character index, for stories that use `CHARACTER`.
+- `storylines play` prints notes and characters.
+- The story template has a GitHub workflow that runs `storylines chart`.
+
+### 12.1.0
+
+- A resource can have a `min` and a `max`: the engine keeps its value between them (inclusive) after every operation, so `r.gold -= 50` with 30 gold and `min: 0` leaves 0. The `default` must be a number within them.
+
+### 12.1.1
+
+- `CHARACTER` with a description that didn't change shows nothing, instead of "Character updated".
 
 ## 11.0.0 (2026-12-23)
 
@@ -25,6 +44,11 @@
 - The picked action stays visible above its text, and the text read before it is dimmed.
 - Engine: `displayEvent` and `displayActionText` get the resources that changed. `displayActionText` is now called after every action, with an empty text when the action has none. An event goes into `viewed_events` as soon as it is displayed, so a story can resume from a saved state.
 - The story template writes dialogue as plain paragraphs and keeps blockquotes for quoted documents.
+
+### 11.2.0
+
+- The player's resource bar has two icons: one to start over, one to read the story so far, every event and choice since the beginning.
+- `storylines local` no longer returns a 404 for `marked.esm.js` when the package is installed under a hidden folder, as with `npx`.
 
 ## 10.0.0 (2026-12-23)
 
