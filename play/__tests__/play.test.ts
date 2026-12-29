@@ -98,6 +98,13 @@ describe('play()', () => {
     expect(play(story, {choices: [], set: ['s.missing.x = 1']}).error).toMatch(/non-existing path/);
   });
 
+  it('should list disabled choices and refuse them', () => {
+    const disabled = structuredClone(story);
+    disabled.events[0].actions!.Bribe = {operations: [], enabled: parseCondition('g.rich')};
+    expect(play(disabled, {choices: []}).transcript).toContain('  [0] OK\n  [1] (disabled) Bribe');
+    expect(play(disabled, {choices: [1]}).error).toBe('Choice 1 is disabled here');
+  });
+
   it('should report invalid choices without losing the transcript', () => {
     const result = play(story, {choices: [3]});
     expect(result.error).toMatch(/Choice 3 doesn't exist here, valid choices are 0 to 0/);

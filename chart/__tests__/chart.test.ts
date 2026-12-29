@@ -56,6 +56,12 @@ describe('chart()', () => {
     expect(result.unreached).toEqual(['a/never']);
   });
 
+  it('should not follow disabled actions', () => {
+    const disabled = structuredClone(branching);
+    disabled.events[0].actions!.Detour.enabled = parseCondition('g.never');
+    expect(chart(disabled).unreached).toEqual(['b/detour', 'a/after_detour']);
+  });
+
   it('should explore a state once, whatever the order its values were set in', () => {
     const result = chart(
       story([

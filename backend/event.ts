@@ -64,6 +64,7 @@ function validateActions(actionsObject: RawObject): void {
     helpers.validateKeyType({action}, 'action', 'object', null);
     helpers.validateKeyType(action, 'operations', 'array', null);
     helpers.validateKeyType(action, 'condition', 'string', null);
+    helpers.validateKeyType(action, 'enabled', 'string', null);
     helpers.validateKeyType(action, 'text', 'string', null);
   });
 }
@@ -106,6 +107,9 @@ function parseAction(actionObject: RawObject | null, context: ParseContext): Act
   const action: Action = {...actionObject, operations: parseOperations(actionObject?.operations, context)};
   if (actionObject?.condition) {
     action.condition = parseCondition(actionObject.condition, context);
+  }
+  if (actionObject?.enabled) {
+    action.enabled = parseCondition(actionObject.enabled, context);
   }
   if (actionObject?.text) {
     action.text = parseText((actionObject.text as string).trim(), context);
