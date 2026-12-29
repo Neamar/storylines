@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {parseCondition, parseOperation} from '../../backend/expressions.ts';
 import type {StoryBundle, StoryEvent} from '../../types.ts';
+import {toHtml} from '../html.ts';
 import {chart} from '../index.ts';
 
 function event(storyline: string, name: string, condition: string, actions: Record<string, string[]> = {}): StoryEvent {
@@ -92,5 +93,34 @@ describe('chart()', () => {
     loop.repeatable = true;
     const result = chart(story([loop]), {patience: 3, maxEvents: 20});
     expect(result).toMatchObject({runs: 4, unfinished: 4, endings: {}});
+  });
+});
+
+describe('detailed chart', () => {
+  it('should count the stories seeing each event, and label events with their global and resource changes', () => {
+    const {visits, runs, detailedGraph} = chart(branching);
+    expect(visits['a/start']).toBe(runs);
+    expect(visits['a/left'] + visits['b/detour']).toBe(runs);
+    expect(detailedGraph).toContain('<b>a/start</b>');
+    expect(detailedGraph).toContain('100% of stories');
+    expect(detailedGraph).toContain('<i>started = true, left = true</i>');
+  });
+
+  it('should escape action names and leave storyline variables out', () => {
+    const {detailedGraph} = chart(
+      story([
+        event('a', 'start', 'NOT g.done', {'Fish & <chips>': ['s.a.x = 1', 'r.gold += 2', 'g.done = true']}),
+        event('end', 'end', 'g.done'),
+      ]),
+    );
+    expect(detailedGraph).toContain('Fish &amp; &lt;chips&gt;');
+    expect(detailedGraph).toContain('<i>gold += 2, done = true</i>');
+  });
+
+  it('should render both views in a web page', async () => {
+    const html = await toHtml('My <story>', chart(branching));
+    expect(html.match(/<svg/g)).toHaveLength(2);
+    expect(html).toContain('My &lt;story&gt;');
+    expect(html).not.toContain('<?xml');
   });
 });
