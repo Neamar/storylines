@@ -407,11 +407,14 @@ export default class Storylines {
         if (!Array.isArray(list)) {
           throw new Error(`${operation.operator} requires a list, ${operation.lhs.data.join('.')} is not one`);
         }
+        // A new list: the old one may be shared with the bundle (g.list = []) or another state
+        const copy = [...list];
         if (operation.operator === 'APPEND TO') {
-          list.push(rhs);
-        } else if (list.includes(rhs)) {
-          list.splice(list.indexOf(rhs), 1);
+          copy.push(rhs);
+        } else if (copy.includes(rhs)) {
+          copy.splice(copy.indexOf(rhs), 1);
         }
+        lhs.parent[lhs.key] = copy;
         break;
       }
       default:

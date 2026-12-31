@@ -65,7 +65,7 @@ describe('play()', () => {
 
   it('should print what each choice and each on_display changed', () => {
     const start = {...story.events[0], on_display: [parseOperation('r.gold = 5')]};
-    const ops = ['r.gold -= 2', '"a" APPEND TO s.main.list', 'g.test = false'].map((o) => parseOperation(o));
+    const ops = ['r.gold -= 2', 'APPEND "a" TO s.main.list', 'g.test = false'].map((o) => parseOperation(o));
     start.actions = {OK: {operations: ops}};
     const withState = {...story, default_state: {...story.default_state, storylines: {main: {list: []}}}};
     const result = play({...withState, events: [start, story.events[1]]}, {choices: [0]});

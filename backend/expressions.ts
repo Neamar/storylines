@@ -230,7 +230,7 @@ class Parser {
     return {_type: 'atomic_condition', lhs, operator: operator as ConditionOperator, rhs: this.value()};
   }
 
-  // operation := 'NOTE' value | 'CHARACTER' value value | value operator value
+  // operation := 'NOTE' value | 'CHARACTER' value value | 'APPEND' value 'TO' value | 'REMOVE' value 'FROM' value | value operator value
   operation(): Operation {
     if (this.isAt('keyword', 'NOTE')) {
       this.position++;
@@ -240,18 +240,27 @@ class Parser {
       this.position++;
       return {_type: 'character', name: this.value(), description: this.value()};
     }
-    let lhs = this.value();
-    let operator: string;
-    if (this.isAt('keyword', 'APPEND') && this.isAt('keyword', 'TO', 1)) {
-      operator = 'APPEND TO';
-    } else if (this.isAt('keyword', 'REMOVE') && this.isAt('keyword', 'FROM', 1)) {
-      operator = 'REMOVE FROM';
-    } else if (this.peek()?.type === 'op') {
-      operator = this.peek()!.value as string;
-    } else {
+    for (const [verb, preposition] of [
+      ['APPEND', 'TO'],
+      ['REMOVE', 'FROM'],
+    ] as const) {
+      if (this.isAt('keyword', verb)) {
+        this.position++;
+        const rhs = this.value();
+        this.expect('keyword', preposition);
+        return this.assignment(this.value(), `${verb} ${preposition}`, rhs);
+      }
+    }
+
+    const lhs = this.value();
+    if (this.isAt('keyword', 'APPEND') || this.isAt('keyword', 'REMOVE')) {
+      throw new Error('Write APPEND "item" TO g.list, or REMOVE "item" FROM g.list');
+    }
+    if (this.peek()?.type !== 'op') {
       throw new Error(`Expected an operator, found ${describe(this.peek())}`);
     }
-    this.position += operator.includes(' ') ? 2 : 1;
+    const operator = this.peek()!.value as string;
+    this.position++;
 
     if (operator === '==') {
       throw new Error("Use '=' to assign a value ('==' compares, in conditions)");
@@ -261,11 +270,10 @@ class Parser {
         `'${operator}' can't be used in an operation. Valid operators are: ${OPERATION_OPERATORS.join(', ')}`,
       );
     }
-    let rhs = this.value();
-    // "item" APPEND TO g.list: the list is the target of the operation
-    if (operator === 'APPEND TO' || operator === 'REMOVE FROM') {
-      [lhs, rhs] = [rhs, lhs];
-    }
+    return this.assignment(lhs, operator, this.value());
+  }
+
+  assignment(lhs: Value, operator: string, rhs: Value): Operation {
     if (lhs === null || typeof lhs !== 'object' || Array.isArray(lhs)) {
       throw new Error(
         `The target of an operation must be a state access (like g.my_variable), not ${JSON.stringify(lhs)}`,

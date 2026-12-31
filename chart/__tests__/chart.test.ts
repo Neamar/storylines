@@ -117,6 +117,16 @@ describe('detailed chart', () => {
     expect(detailedGraph).toContain('<i>gold += 2, done = true</i>');
   });
 
+  it('should write list operations as typed, and not grow lists across stories', () => {
+    const {detailedGraph} = chart(
+      story([
+        event('a', 'start', 'NOT g.done', {Go: ['g.list = []', 'APPEND "x" TO g.list', 'g.done = true']}),
+        event('end', 'end', 'g.done'),
+      ]),
+    );
+    expect(detailedGraph).toContain('<i>list = [], APPEND "x" TO list, done = true</i>');
+  });
+
   it('should render both views in a web page', async () => {
     const html = await toHtml('My <story>', chart(branching));
     expect(html.match(/<svg/g)).toHaveLength(2);

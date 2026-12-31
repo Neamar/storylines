@@ -55,12 +55,17 @@ const formatValue = (value: Value): string =>
     ? value.data.slice(1).join('.')
     : JSON.stringify(value);
 
+function formatOperation(target: string, operator: string, value: string): string {
+  const [verb, preposition] = operator.split(' ');
+  return preposition ? `${verb} ${value} ${preposition} ${target}` : `${target} ${operator} ${value}`;
+}
+
 // Changes to resources and globals only: storyline variables are bookkeeping, of no interest outside their storyline
 function formatOperations(operations: Operation[]): string {
   return operations
     .flatMap((o) =>
       'lhs' in o && ['resources', 'global'].includes(o.lhs.data[0])
-        ? [`${o.lhs.data.slice(1).join('.')} ${o.operator} ${formatValue(o.rhs)}`]
+        ? [formatOperation(o.lhs.data.slice(1).join('.'), o.operator, formatValue(o.rhs))]
         : [],
     )
     .join(', ');

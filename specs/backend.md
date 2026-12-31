@@ -248,7 +248,7 @@ An *Operation* changes the *State*. It is formed of three components in this ord
 > * `storylines.alien_onboard.started = true`
 > * `resources.crew -= 20`
 > * `global.alarm_level += 1`
-> * `"First Lieutenant" APPEND TO global.officers`
+> * `APPEND "First Lieutenant" TO global.officers`
 
 `lhs` must be a state access (except for `APPEND TO` and `REMOVE FROM`, see below), `rhs` can be any value.
 
@@ -264,8 +264,8 @@ An *Operation* changes the *State*. It is formed of three components in this ord
 * `/=`, divide `lhs` by `rhs`.
 * `%=`, set `lhs` to `lhs` modulo `rhs`.
 * `||=`, set `lhs` to `rhs` only if `lhs` is missing or falsy.
-* `value APPEND TO list`, append `value` to the `list` state access. `list` must be a list, otherwise a runtime error is thrown.
-* `value REMOVE FROM list`, remove `value` from the `list` state access, once, if present. `list` must be a list, otherwise a runtime error is thrown.
+* `APPEND value TO list`, append `value` to the `list` state access. `list` must be a list, otherwise a runtime error is thrown.
+* `REMOVE value FROM list`, remove `value` from the `list` state access, once, if present. `list` must be a list, otherwise a runtime error is thrown.
 
 Two more operations don't take a target, to show something to the *Reader* along with the resource changes:
 

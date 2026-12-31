@@ -200,16 +200,18 @@ describe('parseOperation()', () => {
   });
 
   it('should target the list in APPEND TO and REMOVE FROM', () => {
-    expect(parseOperation('"First Lieutenant" APPEND TO g.officers')).toEqual({
+    expect(parseOperation('APPEND "First Lieutenant" TO g.officers')).toEqual({
       lhs: state('global', 'officers'),
       operator: 'APPEND TO',
       rhs: 'First Lieutenant',
     });
-    expect(parseOperation('g.x REMOVE FROM g.officers')).toEqual({
+    expect(parseOperation('REMOVE g.x FROM g.officers')).toEqual({
       lhs: state('global', 'officers'),
       operator: 'REMOVE FROM',
       rhs: state('global', 'x'),
     });
+    expect(() => parseOperation('"a" APPEND TO g.officers')).toThrow(/Write APPEND "item" TO g.list/);
+    expect(() => parseOperation('APPEND "a" g.officers')).toThrow(/Expected 'TO'/);
   });
 
   it('should parse NOTE and CHARACTER', () => {
@@ -225,7 +227,7 @@ describe('parseOperation()', () => {
 
   it('should require a state access as target', () => {
     expect(() => parseOperation('true += 1')).toThrow(/target of an operation must be a state access/);
-    expect(() => parseOperation('g.a APPEND TO "list"')).toThrow(/target of an operation must be a state access/);
+    expect(() => parseOperation('APPEND g.a TO "list"')).toThrow(/target of an operation must be a state access/);
   });
 
   it('should explain that == is not an assignment', () => {

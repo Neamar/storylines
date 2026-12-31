@@ -1198,6 +1198,15 @@ describe('Storylines', () => {
       expect(stubStoryline.state.global.officers).toEqual(['Vikar']);
     });
 
+    it('should not change a list assigned from the bundle', () => {
+      const empty: string[] = [];
+      stubStoryline.state.global = {};
+      stubStoryline.applyOperation({lhs: buildState(['global', 'officers']), operator: '=', rhs: empty});
+      stubStoryline.applyOperation({lhs: buildState(['global', 'officers']), operator: 'APPEND TO', rhs: 'Vikar'});
+      expect(stubStoryline.state.global.officers).toEqual(['Vikar']);
+      expect(empty).toEqual([]);
+    });
+
     it('should refuse APPEND TO on something that is not a list', () => {
       stubStoryline.state.global = {officers: 'Olrik'};
       expect(() =>

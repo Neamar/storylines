@@ -4,7 +4,12 @@
 
 ### Breaking
 
+- Lists: write `APPEND "x" TO g.list` and `REMOVE "x" FROM g.list` instead of `"x" APPEND TO g.list`. The old form gives an error explaining the new one. Starting with a keyword, the operation no longer needs quoting in YAML.
 - `chart` no longer plays every choice, which took too long on stories with many resources: it plays random stories until 2000 in a row draw nothing new. The time now grows with the length of the story. The summary has `runs` and `unfinished` (stories that never ended) instead of `stories` and `states`, `endings` counts random stories, and an event behind a very rare combination of choices can be listed as not reached. `--verbose` is gone.
+
+### Fixed
+
+- `APPEND TO` and `REMOVE FROM` changed the list in place: a list set with `g.list = []` was shared by every story played in the same page, and by every random story in `chart`, which showed it growing endlessly.
 
 ### Added
 
