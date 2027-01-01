@@ -1247,6 +1247,18 @@ describe('Storylines', () => {
     });
   });
 
+  describe('resolveText()', () => {
+    it('should display a list as an enumeration in the story language', () => {
+      stubStoryline.state.global.a = ['pregnant', 'rich', 'stubborn'];
+      const text = [buildState(['global', 'a'])];
+      stubStoryline.story.locale = 'en_GB';
+      expect(stubStoryline.resolveText(text)).toBe('pregnant, rich and stubborn');
+      stubStoryline.state.global.a = ['protégé la veuve', "sauvé l'orphelin", 'maintenu la justice'];
+      stubStoryline.story.locale = 'fr_FR';
+      expect(stubStoryline.resolveText(text)).toBe("protégé la veuve, sauvé l'orphelin et maintenu la justice");
+    });
+  });
+
   describe('Regressions', () => {
     it('should assign null', () => {
       stubStoryline.applyOperation({lhs: buildState(['global', 'foo']), operator: '=', rhs: null});

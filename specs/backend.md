@@ -169,7 +169,7 @@ The markdown text will be parsed with [marked](https://www.npmjs.com/package/mar
 Depending on the selected locale, some automatic improvements can also be made to your text.
 
 ### Dynamic text
-To display a value from the *State*, write a state access between double braces: `You have {{ r.gold }} gold, captain {{ sl.captain_name }}.` Only state accesses are allowed, not expressions. The value is inserted before the Markdown is rendered, so a value can contain Markdown or HTML.
+To display a value from the *State*, write a state access between double braces: `You have {{ r.gold }} gold, captain {{ sl.captain_name }}.` Only state accesses are allowed, not expressions. The value is inserted before the Markdown is rendered, so a value can contain Markdown or HTML. A list is displayed as an enumeration in the story language: `pregnant, rich and stubborn` in British English, `la veuve, l'orphelin et la justice` in French.
 
 To display some text only under a condition, use `{% if %}`, any number of `{% elif %}`, an optional `{% else %}` and `{% endif %}`. Conditions use the same syntax as triggers (see "Conditions & operations" below), and blocks can be nested:
 

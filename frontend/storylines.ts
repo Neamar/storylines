@@ -196,12 +196,22 @@ export default class Storylines {
           return part;
         }
         if (this.isStateAccess(part)) {
-          return String(this.resolveValue(part) ?? '');
+          return this.displayValue(this.resolveValue(part));
         }
         const branch = part.branches.find((b) => this.testCondition(b.condition));
         return this.resolveText(branch ? branch.parts : part.else || []);
       })
       .join('');
+  }
+
+  /**
+   * A state value as text: nothing for null, an enumeration in the story language for a list
+   */
+  displayValue(value: unknown): string {
+    if (Array.isArray(value)) {
+      return new Intl.ListFormat(this.story.locale?.replace('_', '-'), {type: 'conjunction'}).format(value.map(String));
+    }
+    return String(value ?? '');
   }
 
   /**
