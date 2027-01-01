@@ -29,7 +29,7 @@ A *Story* typically ends with an event without actions, often a catch-all with n
 ### Displaying an event
 If the *Current Event* is not `repeatable`, the engine records it in the *State* `viewed_events` key, so it is never picked again. Note that this key is not available from the *Events*: use an operation to set a flag if another event needs to know.
 
-The *Current Event* description is displayed to the *Reader*, once `on_display` operations are applied. Each value is replaced with the current value at that path in the *State* (a missing value or `null` displays as nothing), and each conditional block with the parts of its first branch whose condition is met, or of its `else`. The resulting Markdown is then rendered to HTML, with the typographic improvements of the story locale.
+The *Current Event* description is displayed to the *Reader*, once `on_display` operations are applied. Each value is replaced with the current value at that path in the *State* (a missing value or `null` displays as nothing, a list as an enumeration in the story language), and each conditional block with the parts of its first branch whose condition is met, or of its `else`. The resulting Markdown is then rendered to HTML, with the typographic improvements of the story locale.
 
 Every resource changed by `on_display` is shown after the description, before the actions, as `Name: old → new`, the new value formatted with the resource `format`. Then come its `NOTE` texts, emphasized, and its `CHARACTER` operations, as "New character: Name" or "Character updated: Name" ("Nouveau personnage : Name" and "Personnage mis à jour : Name" for `fr_FR`), in their order.
 
