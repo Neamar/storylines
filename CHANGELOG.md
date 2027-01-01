@@ -13,6 +13,7 @@
 
 ### Added
 
+- Conditional operations: `g.humanite -= 1 IF sl.revele` applies the operation only if the condition is true when it is applied. Works for every operation (NOTE, CHARACTER, APPEND TO...), in `on_display`, action `operations` and `play --set`; `check` counts the condition's variables as read.
 - `chart` writes a web page when its output ends with `.html`, without graphviz installed. Its detailed view shows, for each event, the share of random stories that see it and what each action changes in the resources and global variables. The summary has `visits`, the number of stories showing each event. The story template's workflow now uploads `chart.html` instead of `chart.svg`.
 
 ## 12.0.0 (2026-12-29)

@@ -1,6 +1,6 @@
 // Parser for conditions and operations written in events, e.g.
 //   condition: sl.has_church AND (r.gold > 100 OR NOT "Olrik" IN g.officers)
-//   operations: - r.gold -= 10
+//   operations: - r.gold -= 10 IF sl.has_church
 
 import type {
   AtomicCondition,
@@ -31,7 +31,7 @@ const FIRST_LEVELS: Record<string, string> = {
   storylines: 'storylines',
   s: 'storylines',
 };
-const KEYWORDS = ['AND', 'OR', 'NOT', 'IN', 'APPEND', 'TO', 'REMOVE', 'FROM', 'NOTE', 'CHARACTER'];
+const KEYWORDS = ['AND', 'OR', 'NOT', 'IN', 'APPEND', 'TO', 'REMOVE', 'FROM', 'NOTE', 'CHARACTER', 'IF'];
 const TRUE_WORDS = ['true', 'True', 'TRUE'];
 const FALSE_WORDS = ['false', 'False', 'FALSE'];
 const NULL_WORDS = ['null', 'Null', 'NULL', 'none', 'None', 'NONE'];
@@ -230,6 +230,16 @@ class Parser {
     return {_type: 'atomic_condition', lhs, operator: operator as ConditionOperator, rhs: this.value()};
   }
 
+  // conditional := operation ('IF' or)?
+  conditional(): Operation {
+    const operation = this.operation();
+    if (this.isAt('keyword', 'IF')) {
+      this.position++;
+      operation.condition = this.or();
+    }
+    return operation;
+  }
+
   // operation := 'NOTE' value | 'CHARACTER' value value | 'APPEND' value 'TO' value | 'REMOVE' value 'FROM' value | value operator value
   operation(): Operation {
     if (this.isAt('keyword', 'NOTE')) {
@@ -302,5 +312,5 @@ export function parseCondition(input: unknown, context: ParseContext = {}): Cond
 }
 
 export function parseOperation(input: unknown, context: ParseContext = {}): Operation {
-  return withExpression('Operation', input, (p) => p.operation(), context);
+  return withExpression('Operation', input, (p) => p.conditional(), context);
 }

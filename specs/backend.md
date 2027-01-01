@@ -274,6 +274,25 @@ Two more operations don't take a target, to show something to the *Reader* along
 
 Both take values, so a state access works too: `CHARACTER "Olrik" sl.olrik_bio`. The texts are shown as plain text: no Markdown, no `{{ }}`. Since these operations start with a keyword, YAML reads the quotes fine, but a text containing `: ` or ` #` still needs the whole line quoted (see "YAML gotcha").
 
+#### Conditional operations
+Any operation can be followed by `IF` and a *Condition*: it is applied only if the condition is true at the moment the operation is applied, after the operations written before it in the same list. Otherwise it does nothing (a `NOTE` or `CHARACTER` shows nothing). This works in `on_display`, in an action's `operations`, and with `storylines play --set`.
+
+> Example conditional *Operations*:
+>
+> * `g.humanite -= 1 IF sl.revele`
+> * `sl.jury += 2 IF "come" IN g.secrets_decouverts`
+> * `APPEND "sauvé Le Guen" TO g.actes_vus IF s.detroit.le_guen_sauve AND NOT g.naufrage`
+> * `NOTE "Le jury s'en souviendra" IF sl.jury > 3`
+
+The condition takes the whole rest of the line, with `AND`, `OR`, `NOT` and parentheses. `storylines check` counts its variables as read.
+
+YAML gotcha: the line starts with the operation, so quotes in the condition are read fine (`- sl.jury += 2 IF "come" IN g.secrets_decouverts` needs no quoting). But if the line itself starts with a quote, because the whole operation is quoted for a `: ` or ` #` it contains, YAML stops at the first inner double quote: wrap it in single quotes, doubling the single quotes inside:
+
+```yaml
+on_display:
+    - 'NOTE "Verdict : coupable" IF "come" IN g.secrets_decouverts'
+```
+
 ## Story bundle
 A *Story bundle* is generated automatically from the story config and storylines.
 

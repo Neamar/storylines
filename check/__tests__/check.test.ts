@@ -136,6 +136,12 @@ describe('checkStory()', () => {
     ).toEqual(['error main/a: sl.typo is read but never set anywhere (typo?)']);
   });
 
+  it('should count the variables of an operation condition as reads', () => {
+    expect(
+      messages(story(base, event('a', {on_display: ['sl.seen = true', 'r.gold += 1 IF sl.seen AND sl.typo']}))),
+    ).toEqual(['error main/a: sl.typo is read but never set anywhere (typo?)']);
+  });
+
   it('should warn about repeatable events without trigger condition', () => {
     const loop = event('loop', {repeatable: true});
     delete loop.trigger.condition;
