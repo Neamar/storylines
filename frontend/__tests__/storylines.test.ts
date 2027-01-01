@@ -177,6 +177,28 @@ describe('Storylines', () => {
     });
 
     describe('applyOperation()', () => {
+      it('should apply a conditional operation only when its condition holds', () => {
+        stubStoryline.state.global = {foo: 'bar', flag: false};
+        const operation = {
+          lhs: buildState(['global', 'foo']),
+          operator: '=',
+          rhs: 'baz',
+          condition: {_type: 'atomic_condition', lhs: buildState(['global', 'flag']), operator: '==', rhs: true},
+        };
+        stubStoryline.applyOperation(operation);
+        expect(stubStoryline.state.global.foo).toBe('bar');
+        stubStoryline.state.global.flag = true;
+        stubStoryline.applyOperation(operation);
+        expect(stubStoryline.state.global.foo).toBe('baz');
+        expect(
+          stubStoryline.applyOperation({
+            _type: 'note',
+            text: 'n',
+            condition: {_type: 'negated_condition', condition: operation.condition},
+          }),
+        ).toBeUndefined();
+      });
+
       it('should fail on any operator when missing a value before the last one', () => {
         stubStoryline.state.global = getFooEqualBarState();
 

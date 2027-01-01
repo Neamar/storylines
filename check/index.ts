@@ -90,11 +90,12 @@ export function eventAssignments(event: StoryEvent): Assignment[] {
 
 // The state an operation reads to compute its value
 function operationReads(operation: Operation): StateAccess[] {
+  const conditionAccesses = operation.condition ? conditionReads(operation.condition) : [];
   if ('lhs' in operation) {
-    return stateAccesses(operation.rhs);
+    return [...stateAccesses(operation.rhs), ...conditionAccesses];
   }
   const values = operation._type === 'note' ? [operation.text] : [operation.name, operation.description];
-  return values.flatMap(stateAccesses);
+  return [...values.flatMap(stateAccesses), ...conditionAccesses];
 }
 
 // A read of `a.b` is satisfied by a write to `a`, `a.b` or `a.b.c`

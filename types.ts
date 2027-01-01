@@ -52,7 +52,8 @@ export interface CharacterOperation {
   description: Value;
 }
 
-export type Operation = Assignment | NoteOperation | CharacterOperation;
+// `operation IF condition`: applied only when the condition holds at that moment
+export type Operation = (Assignment | NoteOperation | CharacterOperation) & {condition?: Condition};
 
 export interface Trigger {
   condition?: Condition;

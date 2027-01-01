@@ -230,6 +230,26 @@ describe('parseOperation()', () => {
     expect(() => parseOperation('APPEND g.a TO "list"')).toThrow(/target of an operation must be a state access/);
   });
 
+  it('should parse a condition after IF', () => {
+    expect(parseOperation('g.humanite -= 1 IF sl.revele', ctx)).toEqual({
+      lhs: state('global', 'humanite'),
+      operator: '-=',
+      rhs: 1,
+      condition: atomic(state('storylines', 'a_storyline', 'revele'), '==', true),
+    });
+    expect(parseOperation('APPEND "x" TO g.vus IF "come" IN g.secrets AND NOT g.b').condition).toEqual({
+      _type: 'propositional_condition',
+      boolean_operator: 'AND',
+      conditions: [
+        atomic('come', 'IN', state('global', 'secrets')),
+        {_type: 'negated_condition', condition: atomic(state('global', 'b'), '==', true)},
+      ],
+    });
+    expect(parseOperation('NOTE "a" IF g.b').condition).toEqual(atomic(state('global', 'b'), '==', true));
+    expect(() => parseOperation('g.a = 1 IF')).toThrow(/Expected a value/);
+    expect(() => parseOperation('g.a = 1 IF g.b = 2')).toThrow(/Use '==' to compare/);
+  });
+
   it('should explain that == is not an assignment', () => {
     expect(() => parseOperation('g.a == 1')).toThrow(/Use '=' to assign/);
   });

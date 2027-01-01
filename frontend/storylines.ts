@@ -342,6 +342,9 @@ export default class Storylines {
    * Apply a single operation to update the Reader's state; a note or a character returns its change
    */
   applyOperation(operation: Operation): Change | undefined {
+    if (operation.condition && !this.testCondition(operation.condition)) {
+      return;
+    }
     if (!('lhs' in operation)) {
       return this.applyTextOperation(operation);
     }
